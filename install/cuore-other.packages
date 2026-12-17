@@ -1,0 +1,58 @@
+# Packages installed outside of install/packages.sh or optional packages
+# Utilized by ISO builder to ensure package availability in the ISO
+
+autoconf-archive
+asusctl
+base
+base-devel
+broadcom-wl-dkms
+btrfs-progs
+dkms
+egl-wayland
+gst-plugin-pipewire
+gtk4-layer-shell
+libpulse
+intel-lpmd
+intel-media-driver
+libva-intel-driver
+libva-nvidia-driver
+limine
+limine-mkinitcpio-hook
+limine-snapper-sync
+linux-firmware
+linux
+linux-headers
+nvidia-dkms
+nvidia-open-dkms
+nvidia-utils
+lib32-nvidia-utils
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+qt6-wayland
+snapper
+sof-firmware
+thermald
+webp-pixbuf-loader
+zram-generator
+
+# Intel encoding processing
+libvpl
+vpl-gpu-rt
+
+# Vulkan drivers (auto-detected by hardware)
+vulkan-intel
+vulkan-radeon
+vulkan-asahi
+
+# Surface laptop support packages
+linux-firmware-marvell
+
+# Dell laptop support packages
+
+# Speaker tunings (LV2 limiter every tuning ends in)
+lsp-plugins-lv2
+
+
+# Framework 16

@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# cuore:summary=Install a packaged app and launch it once it finishes
+# cuore:args=[--aur] <display-name> <packages> <desktop-id>
+# cuore:examples=cuore install and launch --aur Cursor cursor-bin cursor
+
+# --aur installs packages that are only in the AUR, built on this computer.
+pkg_helper=cuore-pkg-add
+if [[ ${1-} == "--aur" ]]; then
+  pkg_helper=cuore-pkg-aur-add
+  shift
+fi
+
+name="${1-}"
+packages="${2-}"
+desktop_id="${3-}"
+
+if [[ -z $name || -z $packages || -z $desktop_id ]]; then
+  echo "Usage: cuore-install-and-launch [--aur] <display-name> <packages> <desktop-id>" >&2
+  exit 1
+fi
+
+printf -v install_message '%q' "Installing ${name}..."
+printf -v desktop_id_arg '%q' "$desktop_id"
+
+# The list has to reach cuore-pkg-add as several words, so each word is quoted
+# rather than the whole string; -d '' reads past newlines and always ends at EOF.
+read -r -d '' -a package_list <<<"$packages" || true
+printf -v packages_arg '%q ' "${package_list[@]}"
+packages_arg="${packages_arg% }"
+
+# The subshell keeps & from backgrounding the package installation too.
+exec cuore-launch-floating-terminal-with-presentation \
+  "echo ${install_message}; ${pkg_helper} ${packages_arg} && (setsid uwsm-app -- gtk-launch ${desktop_id_arg} >/dev/null 2>&1 &)"

@@ -1,0 +1,32 @@
+# bosco: made with `cuore theme make bosco --color #6f9a55 --dark`.
+mode = "dark"
+
+accent = "#84ad6b"
+selection = "#2e3928"
+muted = "#7d8a75"
+
+background = "#151913"
+dark_background = "#0f120e"
+darker_background = "#0a0c09"
+lighter_background = "#1f241b"
+
+foreground = "#d4e3d3"
+dark_foreground = "#8a9f89"
+light_foreground = "#e3eee3"
+bright_foreground = "#f2f8f2"
+
+red = "#d66a6d"
+yellow = "#d5ba65"
+orange = "#d99260"
+green = "#9cc27c"
+cyan = "#80c0b3"
+blue = "#739fc6"
+magenta = "#b479c5"
+brown = "#bd9c7c"
+
+bright_red = "#e08f91"
+bright_yellow = "#dfcb8b"
+bright_green = "#b5d19d"
+bright_cyan = "#a0d0c6"
+bright_blue = "#96b7d5"
+bright_magenta = "#c79ad3"

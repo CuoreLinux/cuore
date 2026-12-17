@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Detect a TUXEDO laptop or one on the same chassis (Slimbook).
+
+grep -qi "TUXEDO\|Slimbook" /sys/class/dmi/id/sys_vendor 2>/dev/null

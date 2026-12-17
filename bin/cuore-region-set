@@ -1,0 +1,100 @@
+#!/bin/bash
+
+# cuore:summary=Use a region's formats for dates, numbers and paper; the language stays as it is
+# cuore:args=<region locale, e.g. sv_SE.UTF-8> | --show
+# cuore:examples=cuore-region-set --show | sudo cuore-region-set sv_SE.UTF-8
+# cuore:requires-sudo=true
+
+# Formats only (D114): LANG keeps the system's language and the format
+# categories (LC_TIME, LC_NUMERIC and the rest) take the region's locale, which
+# is added to /etc/locale.gen and generated. Choosing the language's own region
+# takes the format lines out again. The installer runs this in the new system,
+# and Setup > Language and Region runs it with sudo. CUORE_REGION_ROOT points
+# it at another root (the tests' throwaway folder).
+
+set -euo pipefail
+
+# Run as root, sudo's secure_path decides where bare names resolve; keep it to
+# system folders so locale-gen can't come from a user-writable checkout. (sudo
+# drops CUORE_REGION_ROOT, so only the tests, root in their container, keep
+# their own PATH.)
+if ((EUID == 0)) && [[ -z ${CUORE_REGION_ROOT:-} ]]; then
+  export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
+fi
+
+root=${CUORE_REGION_ROOT:-}
+supported=$root/usr/share/i18n/SUPPORTED
+locale_gen=$root/etc/locale.gen
+locale_conf=$root/etc/locale.conf
+categories=(LC_TIME LC_NUMERIC LC_MONETARY LC_PAPER LC_MEASUREMENT LC_ADDRESS LC_TELEPHONE LC_NAME)
+
+usage() {
+  echo "Usage: cuore-region-set <region locale> | --show" >&2
+  echo "  e.g. sudo cuore-region-set sv_SE.UTF-8 (a UTF-8 locale from /usr/share/i18n/SUPPORTED)" >&2
+  exit 2
+}
+
+# A value from locale.conf, without quotes.
+conf_value() {
+  [[ -r $locale_conf ]] || return 0
+  sed -n "s/^$1=//p" "$locale_conf" | tail -n 1 | tr -d "\"'"
+}
+
+[[ $# -eq 1 && -n $1 ]] || usage
+
+if [[ $1 == --show ]]; then
+  current=$(conf_value LC_TIME)
+  [[ -n $current ]] || current=$(conf_value LANG)
+  printf '%s\n' "${current:-en_US.UTF-8}"
+  exit 0
+fi
+
+region=$1
+[[ $region != -* ]] || usage
+if ! awk -v r="$region" '$1 == r && $2 == "UTF-8" { found = 1 } END { exit !found }' "$supported"; then
+  echo "cuore-region-set: $region is not a UTF-8 locale glibc supports (see $supported)" >&2
+  exit 1
+fi
+
+if [[ -z $root ]] && ((EUID != 0)); then
+  echo "cuore-region-set: changing the formats needs root; run it with sudo" >&2
+  exit 1
+fi
+
+lang=$(conf_value LANG)
+lang=${lang:-en_US.UTF-8}
+
+# Generate the region's locale: uncomment its line in locale.gen, or add it.
+touch "$locale_gen"
+if ! grep -qE "^${region//./\\.}[[:space:]]+UTF-8[[:space:]]*$" "$locale_gen"; then
+  if grep -qE "^#[[:space:]]*${region//./\\.}[[:space:]]+UTF-8[[:space:]]*$" "$locale_gen"; then
+    sed -i -E "0,/^#[[:space:]]*${region//./\\.}[[:space:]]+UTF-8[[:space:]]*$/s//${region} UTF-8/" "$locale_gen"
+  else
+    printf '%s UTF-8\n' "$region" >>"$locale_gen"
+  fi
+fi
+
+# Rewrite locale.conf: everything but the format lines stays, LANG included.
+new_conf=$(mktemp "$locale_conf.XXXXXX")
+trap 'rm -f "$new_conf"' EXIT
+{
+  if [[ -r $locale_conf ]]; then
+    grep -vE "^($(
+      IFS='|'
+      echo "${categories[*]}"
+    ))=" "$locale_conf" || true
+  fi
+  grep -qE '^LANG=' "$locale_conf" 2>/dev/null || printf 'LANG=%s\n' "$lang"
+  if [[ $region != "$lang" ]]; then
+    for category in "${categories[@]}"; do
+      printf '%s=%s\n' "$category" "$region"
+    done
+  fi
+} >"$new_conf"
+chmod 644 "$new_conf"
+mv "$new_conf" "$locale_conf"
+trap - EXIT
+
+locale-gen
+
+echo "Formats for dates, numbers and paper now follow $region. They apply from your next login."

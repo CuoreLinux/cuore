@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "idle": {
+    "screensaver": 150,
+    "lock": 300
+  },
+  "bar": {
+    "position": "top",
+    "transparent": false,
+    "centerAnchor": "cuore.clock",
+    "layout": {
+      "left": [
+        {
+          "id": "cuore.menu"
+        },
+        {
+          "id": "cuore.workspaces"
+        }
+      ],
+      "center": [
+        {
+          "id": "cuore.indicators"
+        },
+        {
+          "id": "cuore.clock",
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "cuore.keyboard-layout"
+        },
+        {
+          "id": "cuore.system-update"
+        }
+      ],
+      "right": [
+        {
+          "id": "cuore.tray"
+        },
+        {
+          "id": "cuore.bluetooth"
+        },
+        {
+          "id": "cuore.network"
+        },
+        {
+          "id": "cuore.audio"
+        },
+        {
+          "id": "cuore.monitor"
+        },
+        {
+          "id": "cuore.power"
+        },
+        {
+          "id": "cuore.quick-settings"
+        }
+      ]
+    }
+  },
+  "plugins": []
+}

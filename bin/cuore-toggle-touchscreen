@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Enable, disable, or toggle the touch functionality of the screen
+# cuore:args=[on|off|toggle]
+
+exec cuore-toggle-input-device touchscreen "${1:-toggle}"

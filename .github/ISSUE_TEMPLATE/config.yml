@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Suggestions and questions
+    url: https://github.com/CuoreLinux/cuore/discussions
+    about: Ideas, questions, and help with Cuore. Everyone is welcome.

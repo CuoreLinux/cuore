@@ -1,0 +1,78 @@
+#!/bin/bash
+
+# cuore:summary=Update Cuore and system packages
+# cuore:args=[-y]
+# cuore:examples=cuore update | cuore update -y
+# cuore:requires-sudo=true
+
+set -e
+
+# A command run over SSH reads no profile, so CUORE_PATH can be unset; every
+# step below needs it (D163). The packaged path is the default, as in
+# default/bash/env-bootstrap.
+export CUORE_PATH=${CUORE_PATH:-/usr/share/cuore}
+
+if [[ -z ${CUORE_UPDATE_LOGGED:-} ]]; then
+  script_command=$(printf '%q ' "$0" "$@")
+  # In the user's own state folder: a fixed name in /tmp could be created first
+  # by another account, and the update would then refuse to start (D191).
+  update_log="${XDG_STATE_HOME:-$HOME/.local/state}/cuore/update.log"
+  mkdir -p "$(dirname "$update_log")"
+  exec env CUORE_UPDATE_LOGGED=1 script -qefc "$script_command" "$update_log"
+fi
+
+if ! cuore-update-lock held; then
+  exec cuore-update-lock run "$0" "$@"
+fi
+
+trap 'echo ""; echo -e "\033[0;31mSomething went wrong during the update!\n\nPlease review the output above carefully, correct the error, and retry the update.\n\nIf you need help, ask at https://github.com/CuoreLinux/cuore/discussions\033[0m"' ERR
+trap 'cuore-update-stay-awake stop' EXIT
+
+cuore-update-requires-free-space
+
+# -y is a promise not to ask anything. Steps that would need an answer report
+# and move on instead of waiting on a prompt nobody is here to give.
+[[ ${1:-} != "-y" ]] || export CUORE_UPDATE_UNATTENDED=1
+
+if [[ ${1:-} == "-y" ]] || cuore-update-confirm; then
+  # Before the snapshot: the cache is on the snapshotted subvolume, so pruning
+  # after it frees nothing until that snapshot ages out.
+  cuore-update-pkg-prune
+
+  # 127 means Snapper is deliberately absent. Any other failure already said
+  # what went wrong, and a missing snapshot is not worth blocking an update
+  # over, but it must not pass for one either.
+  cuore-snapshot create || (($? == 127)) ||
+    echo -e "\e[33mContinuing the update without a snapshot.\e[0m" >&2
+
+  cuore-update-stay-awake start
+
+  cuore-update-dev
+  cuore-update-keyring
+
+  # Migrations ship with the packages installed here and are written against
+  # them, so everything below waits on this finishing. An upgrade that stopped
+  # takes the update with it rather than migrating against what is still on disk.
+  cuore-update-system-pkgs
+  cuore-migrate
+  cuore-update-aur-pkgs
+  cuore-update-orphan-pkgs
+
+  # Everything that needs sudo is done. The user's own post-update hook and
+  # mise tools run after sudo has forgotten the password, so code there can't
+  # reuse it to reach root (D172, after upstream's OM-SEC-14).
+  sudo -k
+  cuore-hook post-update
+  cuore-update-mise
+
+  cuore-update-analyze-logs
+  cuore-update-status
+
+  # Release update-owned inhibitors before offering a reboot. A confirmed
+  # reboot can terminate this process before its EXIT trap gets a chance to
+  # remove the persistent Stay Awake marker.
+  cuore-update-stay-awake stop
+  trap - EXIT
+
+  cuore-update-restart
+fi

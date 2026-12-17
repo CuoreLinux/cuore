@@ -1,0 +1,140 @@
+#!/bin/bash
+
+# cuore:summary=List the connected screens, or place them next to each other
+# cuore:args=[OUTPUT=XxY ...]
+# cuore:examples=cuore hyprland monitor arrange | cuore hyprland monitor arrange HDMI-A-1=0x0 eDP-1=200x900
+
+set -euo pipefail
+
+# Heads the rules Cuore adds to monitors.lua for single screens. The same
+# line as in cuore-hyprland-monitor-scaling.
+PER_SCREEN_MARK="-- Scales picked per screen in the display panel. One line per screen; edit or remove freely."
+MONITOR_LUA="$HOME/.config/hypr/monitors.lua"
+
+usage() {
+  cat >&2 <<'USAGE'
+Usage: cuore-hyprland-monitor-arrange
+       cuore-hyprland-monitor-arrange OUTPUT=XxY [OUTPUT=XxY ...]
+
+Without arguments it prints the connected screens as JSON: name, description,
+position, and size in the pixels the layout is measured in (resolution divided
+by scale). With arguments it moves the named screens there, at once and in
+~/.config/hypr/monitors.lua. Positions are shifted so the layout starts at 0x0.
+Screens may not overlap.
+USAGE
+}
+
+screens() {
+  hyprctl monitors -j | jq -c '
+    [.[] | select(.disabled != true) | . as $m
+      | ([$m.width, $m.height] | (if ($m.transform % 2) == 1 then reverse else . end)
+          | map(. / $m.scale + 0.5 | floor)) as $size
+      | {name: $m.name, description: $m.description, x: $m.x, y: $m.y,
+         width: $size[0], height: $size[1], scale: $m.scale,
+         mode: "\($m.width)x\($m.height)@\($m.refreshRate)", focused: $m.focused}]'
+}
+
+if (($# == 0)); then
+  screens
+  exit 0
+fi
+
+case "$1" in
+-h | --help)
+  usage
+  exit 0
+  ;;
+esac
+
+current=$(screens)
+wanted="{}"
+for argument in "$@"; do
+  if [[ ! $argument =~ ^([A-Za-z0-9._-]+)=(-?[0-9]{1,6})x(-?[0-9]{1,6})$ ]]; then
+    usage
+    exit 2
+  fi
+  name=${BASH_REMATCH[1]}
+  if ! jq -e --arg name "$name" 'any(.[]; .name == $name)' <<<"$current" >/dev/null; then
+    echo "cuore-hyprland-monitor-arrange: no connected screen is called $name" >&2
+    exit 1
+  fi
+  wanted=$(jq -c --arg name "$name" --argjson x "${BASH_REMATCH[2]}" --argjson y "${BASH_REMATCH[3]}" \
+    '.[$name] = {x: $x, y: $y}' <<<"$wanted")
+done
+
+# The layout after the move, shifted to start at 0x0, with what moved marked.
+layout=$(jq -c --argjson wanted "$wanted" '
+  map(. as $m | ($wanted[$m.name] // {x: $m.x, y: $m.y}) as $p | . + {nx: $p.x, ny: $p.y})
+  | (map(.nx) | min) as $left | (map(.ny) | min) as $top
+  | map(.nx -= $left | .ny -= $top | .moved = (.nx != .x or .ny != .y))' <<<"$current")
+
+if jq -e '
+  . as $all | any(range(0; length) as $i | range($i + 1; length) as $j
+    | [$all[$i], $all[$j]]
+    | select(.[0].nx < .[1].nx + .[1].width and .[1].nx < .[0].nx + .[0].width
+         and .[0].ny < .[1].ny + .[1].height and .[1].ny < .[0].ny + .[0].height); true)' <<<"$layout" >/dev/null; then
+  echo "cuore-hyprland-monitor-arrange: two screens would overlap" >&2
+  exit 1
+fi
+
+# Prints what the output's own rule in monitors.lua is: nothing when it has
+# none, "line" when it is one hl.monitor line that can be rewritten, and "?"
+# when it is spread over several lines.
+own_rule() {
+  [[ -f $MONITOR_LUA ]] || return 0
+  grep -Eq "^[^-]*output = \"$1\"" "$MONITOR_LUA" || return 0
+  if grep -Eq "^[[:space:]]*hl\.monitor\(\{[^}]*output = \"$1\"[^}]*position = [^}]*\}\)[[:space:]]*\$" "$MONITOR_LUA"; then
+    echo "line"
+  else
+    echo "?"
+  fi
+}
+
+statements=""
+unsaved=()
+while IFS=$'\t' read -r name mode scale x y moved; do
+  [[ $moved == true ]] || continue
+  statements+="hl.monitor({ output = \"$name\", mode = \"$mode\", position = \"${x}x${y}\", scale = $scale }) "
+done < <(jq -r '.[] | [.name, .mode, .scale, .nx, .ny, .moved] | @tsv' <<<"$layout")
+
+[[ -n $statements ]] || exit 0
+hyprctl eval "$statements" >/dev/null
+
+# Remembered for this set of screens as well, by each screen's description:
+# that is what brings the arrangement back when a screen returns
+# on another connector, or when another screen was arranged in between. Saved
+# before monitors.lua is written: writing it makes Hyprland reload, the watcher
+# answers a reload by applying what is remembered, and that must already be
+# this arrangement and not the one before it.
+cuore-hyprland-monitor-setup save 2>/dev/null || true
+
+# Every screen gets its place written out, also one that did not move: a
+# screen left on "auto" would be placed again by Hyprland at the next reload.
+if [[ -f $MONITOR_LUA ]]; then
+  while IFS=$'\t' read -r name scale x y; do
+    case "$(own_rule "$name")" in
+    line)
+      # The place, and the scale as a number: a scale that follows the shared
+      # value would change the screen's size under the places written here.
+      sed -i -E "/^[[:space:]]*hl\.monitor\(\{[^}]*output = \"$name\"/ {
+        s|(position = )[^,}]*[^ ,}]|\\1\"${x}x${y}\"|
+        s|([{ ,]scale = )cuore_monitor_scale( *[,}])|\\1${scale}\\2|
+      }" "$MONITOR_LUA"
+      ;;
+    "?")
+      unsaved+=("$name")
+      ;;
+    *)
+      grep -qF -- "$PER_SCREEN_MARK" "$MONITOR_LUA" || printf '\n%s\n' "$PER_SCREEN_MARK" >>"$MONITOR_LUA"
+      printf 'hl.monitor({ output = "%s", mode = "preferred", position = "%sx%s", scale = %s })\n' \
+        "$name" "$x" "$y" "$scale" >>"$MONITOR_LUA"
+      ;;
+    esac
+  done < <(jq -r '.[] | [.name, .scale, .nx, .ny] | @tsv' <<<"$layout")
+fi
+
+if ((${#unsaved[@]} > 0)); then
+  why="monitors.lua sets ${unsaved[*]} in a way Cuore cannot rewrite, so this arrangement lasts until the next login. Edit the rule to keep it."
+  echo "$why" >&2
+  cuore-notification-send -g 󰍹 "Arrangement not saved" "$why" 2>/dev/null || true
+fi

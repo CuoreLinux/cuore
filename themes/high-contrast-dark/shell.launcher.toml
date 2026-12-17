@@ -1,0 +1,18 @@
+[launcher]
+# High contrast (D143): background-alpha, scrim-alpha, selected-background-alpha, selected-border, selected-border-alpha changed from default/themed/shell.toml.tpl.
+# Same six tokens as [menu], applied to the launcher overlay. Alpha
+# companions go from 0 (invisible) to 1 (opaque). scrim is the full-screen
+# dim layer behind the card; background is the card itself. Defaults
+# mirror [menu] with the card at 0.95 to preserve the legacy translucency.
+background                = "#000000"
+background-alpha          = 1.0
+text                      = "#ffffff"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+scrim                     = "#000000"
+scrim-alpha               = 0.85
+selected-background       = "#ffffff"
+selected-background-alpha = 0.15
+selected-text             = "#ffd700"
+selected-border           = "#ffd700"
+selected-border-alpha     = 1.0

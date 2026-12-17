@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# cuore:summary=Say on screen whether airplane mode is on after its key was pressed
+
+# The kernel switches the radios when the airplane key is pressed; nothing on
+# screen said so. This reads the result and reports it. It switches
+# nothing itself.
+
+# The kernel needs a moment to finish the switch.
+sleep "${CUORE_AIRPLANE_NOTICE_DELAY:-0.4}"
+
+radios=$(rfkill -n -o TYPE,SOFT 2>/dev/null | awk '$1 == "wlan" || $1 == "bluetooth"')
+[[ -n $radios ]] || exit 0
+
+# One notice that the next press replaces, not a pile of them.
+id_file="${XDG_RUNTIME_DIR:-/tmp}/cuore-airplane-notice.id"
+previous=$(cat "$id_file" 2>/dev/null || true)
+[[ $previous =~ ^[0-9]+$ ]] || previous=0
+
+if grep -q ' unblocked$' <<<"$radios"; then
+  cuore-notification-send -p -r "$previous" -g 󰖩 "Airplane mode off" "Wireless is back on" >"$id_file"
+else
+  cuore-notification-send -p -r "$previous" -g 󰀝 "Airplane mode on" "Wi-Fi and Bluetooth are off" >"$id_file"
+fi

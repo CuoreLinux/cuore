@@ -1,0 +1,101 @@
+#!/bin/bash
+
+# cuore:summary=Set the Cuore package channel.
+# cuore:args=<stable|rc|edge|dev>
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+usage() { echo "Usage: cuore-channel-set [stable|rc|edge|dev]"; }
+fail() { echo "Error: $*" >&2; exit 1; }
+
+confirm_dev() {
+  cat <<'WARNING'
+
+The dev channel links Cuore directly to a checkout of the source in ~/cuore.
+It's exclusively intended for developers working on Cuore itself.
+
+WARNING
+
+  gum confirm --default=false "Switch to dev channel?"
+}
+
+validate_dev_checkout() {
+  local checkout="$1"
+
+  if [[ -e $checkout && ! -d $checkout/.git ]]; then
+    fail "$checkout already exists and is not a git checkout."
+  fi
+
+  if [[ -d $checkout/.git && ( ! -d $checkout/bin || ! -d $checkout/default || ! -d $checkout/shell ) ]]; then
+    fail "$checkout is a git checkout, but it does not look like Cuore."
+  fi
+}
+
+link_dev_checkout() {
+  local checkout="$1"
+  [[ -d $checkout/.git ]] || git clone https://github.com/CuoreLinux/cuore.git "$checkout"
+
+  cuore-dev-link "$checkout" --no-reboot
+}
+
+(( $# > 0 )) || { usage; exit 1; }
+
+dev_checkout=""
+channel="$1"
+leaving_dev=0
+
+case "$channel" in
+  stable)
+    pacman_channel=stable
+    packages=(cuore cuore-settings)
+    ;;
+  rc)
+    pacman_channel=rc
+    packages=(cuore cuore-settings)
+    ;;
+  edge)
+    pacman_channel=edge
+    packages=(cuore cuore-settings)
+    ;;
+  dev)
+    confirm_dev || { echo "Cancelled."; exit 0; }
+    dev_checkout="$HOME/cuore"
+    validate_dev_checkout "$dev_checkout"
+    pacman_channel=edge
+    packages=(cuore cuore-settings)
+    ;;
+  *)
+    echo "Unknown channel: $channel" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
+
+if [[ -z $dev_checkout && $CUORE_PATH != "/usr/share/cuore" ]]; then
+  leaving_dev=1
+fi
+
+if [[ -n $dev_checkout ]]; then
+  link_dev_checkout "$dev_checkout"
+  export CUORE_PATH="$dev_checkout"
+  export PATH="$CUORE_PATH/bin:$PATH"
+  cuore-state set reboot-required
+fi
+
+cuore-refresh-pacman "$pacman_channel"
+# Every channel publishes the packages under the same names, cuore and
+# cuore-settings; the channel is the repository they come from.
+# --ask 4 accepts a replacement prompt without file overwrites.
+sudo env CUORE_UPDATE_PACMAN=1 pacman -S --needed --noconfirm --ask 4 "${packages[@]}"
+
+if [[ -z $dev_checkout ]]; then
+  cuore-dev-unlink --no-reboot
+  export CUORE_PATH=/usr/share/cuore
+
+  if (( leaving_dev )); then
+    cuore-state set reboot-required
+  fi
+fi
+
+cuore-update -y

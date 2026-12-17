@@ -1,0 +1,113 @@
+Cuore is licensed under the GPL-3.0 (see LICENSE).
+
+Parts of Cuore come from other projects under the MIT licence. Their copyright and
+permission notices are kept below, as those licences require.
+
+-------------------------------------------------------------------------------
+The desktop, installer and package definitions
+-------------------------------------------------------------------------------
+
+Copyright (c) David Heinemeier Hansson
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+Themes labwc-teal, larkbook-dark, larkbook-light, surface-blue and viola-blu
+are adapted from RiccardoPP/dotfiles (https://github.com/RiccardoPP/dotfiles)
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024 Riccardo Palombo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Theme palettes
+-------------------------------------------------------------------------------
+
+Several themes reproduce colour schemes made by others. Their sources and licences:
+
+catppuccin, catppuccin-latte: Catppuccin (https://github.com/catppuccin), MIT.
+everforest: Everforest by sainnhe (https://github.com/sainnhe/everforest), MIT.
+flexoki-light: Flexoki by Steph Ango (https://github.com/kepano/flexoki), MIT.
+gruvbox, gruvbox-dark: Gruvbox by morhetz (https://github.com/morhetz/gruvbox), MIT;
+  gruvbox-dark's base16 version by Dawid Kurek, from tinted-theming/schemes (MIT).
+kanagawa: Kanagawa by rebelot (https://github.com/rebelot/kanagawa.nvim), MIT.
+matte-black: Matte Black by tahayvr (https://github.com/tahayvr/matteblack.nvim), MIT.
+miasma: Miasma by xero (https://github.com/xero/miasma.nvim), CC0-1.0.
+nord: Nord by Arctic Ice Studio (https://github.com/nordtheme/nord), MIT.
+osaka-jade: Neovim colours from Bamboo by Riley Bruins, after Navarasu
+  (https://github.com/ribru17/bamboo.nvim), MIT.
+retro-82: Retro 82 by OldJobobo (https://github.com/OldJobobo/retro-82.nvim), CC0-1.0.
+rose-pine: Rosé Pine (https://github.com/rose-pine/neovim), MIT.
+solitude: Neovim colours from Ashen by ficcdaf (https://github.com/ficcdaf/ashen.nvim), MIT.
+tokyo-night: Tokyo Night by enkia, Neovim port by folke
+  (https://github.com/folke/tokyonight.nvim), Apache-2.0.
+tokyo-night-moon: Tokyo Night Moon from folke/tokyonight.nvim (Apache-2.0); base16
+  version by Ólafur Bjarki Bogason.
+labwc-teal, larkbook-dark, larkbook-light, surface-blue, viola-blu: see above.
+The other themes come with the desktop (above). Every theme's wallpaper is drawn from
+its own colours by Cuore.
+
+-------------------------------------------------------------------------------
+The ThinkPad T14s Gen 2a speaker EQ
+(default/hardware/thinkpad-t14s-gen2a/easyeffects/output/thinkpad-t14s-gen2a-speakers.json)
+is "thinkpad-unsuck" by Sebastian Fleer, unchanged
+(https://github.com/sebastian-de/easyeffects-thinkpad-unsuck)
+-------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2023 Sebastian Fleer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

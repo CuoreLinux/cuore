@@ -1,0 +1,44 @@
+#!/bin/bash
+
+# cuore:summary=Print the Quick Settings switches the shell cannot read itself, one "name<TAB>on|off|absent" per line
+# cuore:hidden=true
+
+toggles="$HOME/.local/state/cuore/toggles/hypr"
+shell_config="${XDG_CONFIG_HOME:-$HOME/.config}/cuore/shell.json"
+
+report() {
+  printf '%s\t%s\n' "$1" "$2"
+}
+
+# on when the file is there, off when it is not; "inverted" swaps the two.
+file_switch() {
+  local state=off
+  [[ -e $2 ]] && state=on
+  if [[ ${3:-} == inverted ]]; then
+    [[ $state == on ]] && state=off || state=on
+  fi
+  report "$1" "$state"
+}
+
+if [[ -n $(cuore-hw-touchpad 2>/dev/null) ]]; then
+  file_switch touchpad "$toggles/touchpad-disabled-name" inverted
+  file_switch natural-scroll "$toggles/ordinary-scroll.lua" inverted
+  file_switch workspace-swipe "$toggles/workspace-swipe.lua"
+else
+  report touchpad absent
+  report natural-scroll absent
+  report workspace-swipe absent
+fi
+
+file_switch window-gaps "$toggles/window-no-gaps.lua" inverted
+
+if cuore-hw-laptop; then
+  if jq -e '[.bar.layout[]?[]? | select((.id? // "" | sub("^cuore\\."; "")) == "power") | .showPercentage == true] | any' \
+    "$shell_config" >/dev/null 2>&1; then
+    report battery-percentage on
+  else
+    report battery-percentage off
+  fi
+else
+  report battery-percentage absent
+fi

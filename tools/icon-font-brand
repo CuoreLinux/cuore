@@ -1,0 +1,165 @@
+#!/usr/bin/python3
+# Puts Cuore's mark into the icon font and names the font "cuore" (D68).
+#
+#   tools/icon-font-brand [font.ttf]   (default: default/fonts/cuore/cuore.ttf)
+#
+# The logo glyph at U+E900 is replaced in place (not remapped, so the old glyph
+# doesn't stay in the file), drawn from branding/heart.svg: its centre line is
+# offset half the stroke width to each side and closed with round ends, because
+# a font glyph is a filled outline, not a stroke. Every name record is rewritten
+# to "cuore", which is the family the menu and bar ask for. The letters and the
+# ligature (GSUB) that drew upstream's wordmark are removed, and every glyph no
+# codepoint maps to any more is blanked, so no trace of the old marks is left. Reuses the font
+# reading and writing code in bin/cuore-dev-font.
+
+import importlib.machinery
+import importlib.util
+import math
+import os
+import re
+import struct
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGO_CODEPOINT = 0xE900
+# Marks of tools Cuore doesn't offer (D85): Grok and Codex. Unmapped, then blanked.
+REMOVED_CODEPOINTS = {0xE904, 0xE905}
+FAMILY = "cuore"
+
+loader = importlib.machinery.SourceFileLoader("devfont", os.path.join(ROOT, "bin", "cuore-dev-font"))
+spec = importlib.util.spec_from_loader("devfont", loader)
+devfont = importlib.util.module_from_spec(spec)
+loader.exec_module(devfont)
+
+
+def heart_centerline():
+    svg = open(os.path.join(ROOT, "branding", "heart.svg")).read()
+    d = re.search(r'<path d="([^"]+)"', svg).group(1)
+    width = float(re.search(r'stroke-width="([0-9.]+)"', svg).group(1))
+    nums = [float(n) for n in re.findall(r"-?[0-9.]+", d)]
+    start, rest = (nums[0], nums[1]), nums[2:]
+    points, current = [start], start
+    for i in range(0, len(rest), 6):
+        p1, p2, p3 = (rest[i], rest[i + 1]), (rest[i + 2], rest[i + 3]), (rest[i + 4], rest[i + 5])
+        for step in range(1, 41):
+            t = step / 40
+            u = 1 - t
+            points.append((
+                u ** 3 * current[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+                u ** 3 * current[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1],
+            ))
+        current = p3
+    return points, width / 2
+
+
+def outline(points, r):
+    def normal(i):
+        a = points[max(i - 1, 0)]
+        b = points[min(i + 1, len(points) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy) or 1
+        return -dy / length, dx / length
+
+    left = [(p[0] + normal(i)[0] * r, p[1] + normal(i)[1] * r) for i, p in enumerate(points)]
+    right = [(p[0] - normal(i)[0] * r, p[1] - normal(i)[1] * r) for i, p in enumerate(points)]
+
+    def cap(center, start_angle):
+        return [(center[0] + r * math.cos(start_angle + math.pi * k / 16),
+                 center[1] + r * math.sin(start_angle + math.pi * k / 16)) for k in range(1, 16)]
+
+    end_n = normal(len(points) - 1)
+    start_n = normal(0)
+    shape = left + cap(points[-1], math.atan2(end_n[1], end_n[0])) + right[::-1] + \
+        cap(points[0], math.atan2(-start_n[1], -start_n[0]))
+    return "M" + " L".join("%.2f %.2f" % p for p in shape) + " Z"
+
+
+def rename_table(data, offset, length):
+    fmt, count, string_offset = struct.unpack(">HHH", data[offset:offset + 6])
+    records, strings = [], b""
+    for i in range(count):
+        rec = struct.unpack(">HHHHHH", data[offset + 6 + i * 12:offset + 18 + i * 12])
+        platform, encoding, language, name_id, rlen, roff = rec
+        raw = data[offset + string_offset + roff:offset + string_offset + roff + rlen]
+        if platform in (0, 3):
+            text = raw.decode("utf-16-be").replace("omarchy", FAMILY).replace("Omarchy", FAMILY)
+            raw = text.encode("utf-16-be")
+        else:
+            text = raw.decode("latin-1").replace("omarchy", FAMILY).replace("Omarchy", FAMILY)
+            raw = text.encode("latin-1")
+        records.append((platform, encoding, language, name_id, len(raw), len(strings)))
+        strings += raw
+    header = struct.pack(">HHH", 0, count, 6 + count * 12)
+    return header + b"".join(struct.pack(">HHHHHH", *r) for r in records) + strings
+
+
+def main():
+    font_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "default", "fonts", "cuore", "cuore.ttf")
+    points, r = heart_centerline()
+    contours = devfont.contours_from_svg(outline(points, r), (0, 0, 100, 100))
+
+    d, t, ng = devfont.load_font(font_path)
+    cmap = devfont.read_cmap(d, t["cmap"][0])
+    if LOGO_CODEPOINT not in cmap:
+        sys.exit("U+%04X is not in %s" % (LOGO_CODEPOINT, font_path))
+    gid = cmap[LOGO_CODEPOINT]
+
+    # Append the heart, point the codepoint at it, then move it into the old slot
+    # so the old glyph is gone rather than orphaned.
+    devfont.add_glyph(font_path, 0xF8FF, FAMILY, contours)
+    d, t, ng = devfont.load_font(font_path)
+    loca = devfont.read_loca(d, t, ng)
+    gs = t["glyf"][0]
+    glyphs = [d[gs + loca[i]:gs + loca[i + 1]] for i in range(ng)]
+    glyphs[gid] = glyphs[-1]
+    glyphs.pop()
+    ng -= 1
+
+    nhm = struct.unpack(">H", d[t["hhea"][0] + 34:t["hhea"][0] + 36])[0]
+    hm = t["hmtx"][0]
+    metrics = [struct.unpack(">Hh", d[hm + i * 4:hm + i * 4 + 4]) for i in range(nhm)]
+    metrics[gid] = metrics[-1]
+    metrics = metrics[:ng]
+
+    names = devfont.read_names(d, t["post"][0], ng + 1)
+    names[gid] = FAMILY
+    names = names[:ng]
+    cmap = devfont.read_cmap(d, t["cmap"][0])
+    del cmap[0xF8FF]
+    cmap = {cp: g for cp, g in cmap.items() if cp >= 0xE000 and cp not in REMOVED_CODEPOINTS}
+    mapped = set(cmap.values()) | {0}
+    glyphs = [g if i in mapped else b"" for i, g in enumerate(glyphs)]
+
+    offs, o = [0], 0
+    for g in glyphs:
+        o += len(g)
+        offs.append(o)
+    short = offs[-1] <= 0x1FFFE and all(x % 2 == 0 for x in offs)
+
+    hhea = bytearray(d[t["hhea"][0]:t["hhea"][0] + t["hhea"][1]])
+    struct.pack_into(">H", hhea, 34, ng)
+    maxp = bytearray(d[t["maxp"][0]:t["maxp"][0] + t["maxp"][1]])
+    struct.pack_into(">H", maxp, 4, ng)
+    head = bytearray(d[t["head"][0]:t["head"][0] + t["head"][1]])
+    boxes = [struct.unpack(">hhhhh", g[:10])[1:] for g in glyphs if len(g) >= 10]
+    struct.pack_into(">hhhh", head, 36, min(b[0] for b in boxes), min(b[1] for b in boxes),
+                     max(b[2] for b in boxes), max(b[3] for b in boxes))
+    struct.pack_into(">h", head, 50, 0 if short else 1)
+    struct.pack_into(">I", head, 8, 0)
+
+    tables = {tag: d[s:s + l] for tag, (s, l) in t.items() if tag not in ("GSUB", "GPOS", "GDEF")}
+    tables["glyf"] = b"".join(glyphs)
+    tables["loca"] = (struct.pack(">%dH" % len(offs), *[x // 2 for x in offs]) if short
+                      else struct.pack(">%dI" % len(offs), *offs))
+    tables["hmtx"] = b"".join(struct.pack(">Hh", *m) for m in metrics)
+    tables["hhea"] = bytes(hhea)
+    tables["maxp"] = bytes(maxp)
+    tables["cmap"] = devfont.build_cmap(cmap)
+    tables["post"] = devfont.build_post(d, t["post"][0], names)
+    tables["head"] = bytes(head)
+    tables["name"] = rename_table(d, *t["name"])
+    open(font_path, "wb").write(devfont.assemble(tables))
+    print("U+%04X is now the heart; font family is %s" % (LOGO_CODEPOINT, FAMILY))
+
+
+main()

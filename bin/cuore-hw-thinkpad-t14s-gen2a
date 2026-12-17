@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Detect the Lenovo ThinkPad T14s Gen 2a (AMD).
+
+cuore-hw-match "T14s Gen 2a"

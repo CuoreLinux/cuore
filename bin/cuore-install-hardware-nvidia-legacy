@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# cuore:summary=NVIDIA driver for older cards (Maxwell, Pascal, Volta), built from the AUR.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+if ! cuore-hw-nvidia-without-gsp; then
+  echo "This driver is only for NVIDIA cards from the Maxwell, Pascal and Volta generations." >&2
+  exit 1
+fi
+
+# Arch moved the driver for these cards to the AUR (D109). The boot image must
+# load it early, so the settings go in first and come out again if it fails.
+sudo mkdir -p /etc/modprobe.d /etc/mkinitcpio.conf.d
+echo "options nvidia_drm modeset=1" | sudo tee /etc/modprobe.d/nvidia.conf >/dev/null
+echo "MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)" | sudo tee /etc/mkinitcpio.conf.d/nvidia.conf >/dev/null
+
+if ! cuore-pkg-aur-add nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils; then
+  sudo rm -f /etc/modprobe.d/nvidia.conf /etc/mkinitcpio.conf.d/nvidia.conf
+  echo "The NVIDIA driver didn't install; nothing was changed." >&2
+  exit 1
+fi
+
+if cuore-cmd-present limine-update; then
+  sudo limine-update
+fi
+echo "NVIDIA driver installed. Restart to use it."

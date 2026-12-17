@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# cuore:summary=Ensure the Cuore and Arch keyring packages are installed and populated
+# cuore:requires-sudo=true
+
+# The fingerprint of the key that signs Cuore's packages lives in one file
+# (D65), so changing keys is a one-line change.
+signing_key_file="${CUORE_SIGNING_KEY_FILE:-$CUORE_PATH/default/pacman/signing-key}"
+signing_key=$(tr -d '[:space:]' <"$signing_key_file")
+
+if [[ ! $signing_key =~ ^[0-9A-F]{40}$ ]]; then
+  echo "Error: $signing_key_file does not hold a full key fingerprint" >&2
+  exit 1
+fi
+
+if cuore-pkg-missing cuore-keyring || ! sudo pacman-key --list-keys "$signing_key" &>/dev/null; then
+  # The public key ships next to its fingerprint, so no keyserver is asked
+  # (PRINCIPLES 4, docs/network.md).
+  sudo pacman-key --add "${signing_key_file}.asc"
+  sudo pacman-key --lsign-key "$signing_key"
+
+  # This is generally not a good idea, but this is a special case because we're going to be updating
+  # the full set of packages in cuore-update-system-pkgs right after this (and it needs latest keyring)!
+  sudo pacman -Sy
+  cuore-pkg-add cuore-keyring
+
+  sudo pacman-key --list-keys "$signing_key"
+fi
+
+# Ensure we have the latest archlinux-keyring, maintainer keys might have changed
+# Always reinstall, as the keyring can be updated without a package version bump.
+echo -e "\e[32m\nUpdate signing keys\e[0m"
+sudo pacman -Sy --noconfirm archlinux-keyring >/dev/null 2> >(grep -vE '^warning: archlinux-keyring-[^ ]+ is up to date -- reinstalling$' >&2)
+
+# Cuore's own keyring too: a new or revoked signing key reaches the repository
+# as a new cuore-keyring, and it has to be trusted before the update checks the
+# packages signed with it. --needed installs only a newer one.
+sudo pacman -S --needed --noconfirm cuore-keyring >/dev/null 2> >(grep -vE '^warning: cuore-keyring-[^ ]+ is up to date -- skipping$' >&2)
+echo "Keys are correct"

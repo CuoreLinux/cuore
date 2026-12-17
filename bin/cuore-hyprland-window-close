@@ -1,0 +1,120 @@
+#!/bin/bash
+
+# cuore:summary=Close the focused window, asking first for the apps chosen to ask
+# cuore:args=[choose|list|add <app>|remove <app>|toggle <app>|is <app>]
+# cuore:examples=cuore hyprland window close | cuore hyprland window close choose | cuore hyprland window close add chromium
+
+# A slip on the close key takes a browser and all its tabs with it, and
+# Chromium has no warning of its own on Linux. The apps listed in
+# ~/.config/cuore/close-ask ask "Close <app>?" first; every other window closes
+# at once, as before. An app is the class of its window, one per line. The list
+# is plain data: it is only ever compared with a window's class.
+
+set -euo pipefail
+
+LIST="${XDG_CONFIG_HOME:-$HOME/.config}/cuore/close-ask"
+
+usage() {
+  echo "Usage: cuore-hyprland-window-close [choose|list|add <app>|remove <app>|toggle <app>|is <app>]" >&2
+  exit 2
+}
+
+listed() {
+  [[ -f $LIST ]] || return 0
+  grep -v '^[[:space:]]*$' "$LIST" || true
+}
+
+is_listed() {
+  listed | grep -qxF -- "$1"
+}
+
+# A class is one line of ordinary characters.
+valid() {
+  [[ -n $1 && $1 != *$'\n'* && $1 != *$'\t'* && ${#1} -le 200 ]]
+}
+
+add() {
+  valid "$1" || { echo "Not an app name: $1" >&2; exit 1; }
+  is_listed "$1" && return 0
+  mkdir -p "$(dirname "$LIST")"
+  printf '%s\n' "$1" >>"$LIST"
+}
+
+remove() {
+  [[ -f $LIST ]] || return 0
+  local rest
+  rest=$(listed | grep -vxF -- "$1" || true)
+  if [[ -n $rest ]]; then
+    printf '%s\n' "$rest" >"$LIST"
+  else
+    rm -f "$LIST"
+  fi
+}
+
+toggle() {
+  if is_listed "$1"; then remove "$1"; else add "$1"; fi
+}
+
+close_window() {
+  hyprctl dispatch "hl.dsp.window.close({ window = \"address:$1\" })" >/dev/null
+}
+
+close_focused() {
+  local window address class answer
+
+  # Nothing asks first: close without looking anything up.
+  if [[ -z $(listed) ]]; then
+    hyprctl dispatch 'hl.dsp.window.close()' >/dev/null
+    return 0
+  fi
+
+  window=$(hyprctl activewindow -j 2>/dev/null || true)
+  address=$(jq -r '.address // empty' <<<"$window" 2>/dev/null || true)
+  class=$(jq -r '.class // empty' <<<"$window" 2>/dev/null || true)
+  [[ $address =~ ^0x[0-9a-fA-F]+$ ]] || return 0
+
+  if is_listed "$class"; then
+    answer=$(cuore-menu-select "Close $class?" "Close" "Cancel" 2>/dev/null || true)
+    [[ $answer == "Close" ]] || return 0
+  fi
+  close_window "$address"
+}
+
+# The apps to pick from: the ones that ask already and the ones open now.
+choose() {
+  local apps app answer options
+
+  while true; do
+    apps=$({ listed; hyprctl clients -j 2>/dev/null | jq -r '.[].class // empty' 2>/dev/null || true; } | grep -v '^$' | sort -u)
+    options=()
+    while IFS= read -r app; do
+      [[ -n $app ]] || continue
+      if is_listed "$app"; then
+        options+=("󰄲"$'\t'"$app")
+      else
+        options+=("󰄱"$'\t'"$app")
+      fi
+    done <<<"$apps"
+    options+=("󰄬"$'\t'"Done")
+
+    answer=$(cuore-menu-select "Ask before closing" "${options[@]}" 2>/dev/null || true)
+    [[ -n $answer && $answer != "Done" ]] || return 0
+    toggle "$answer"
+  done
+}
+
+case ${1:-} in
+  "") close_focused ;;
+  choose) choose ;;
+  list) listed ;;
+  add | remove | toggle | is)
+    (($# == 2)) || usage
+    case $1 in
+      add) add "$2" ;;
+      remove) remove "$2" ;;
+      toggle) toggle "$2" ;;
+      is) is_listed "$2" ;;
+    esac
+    ;;
+  *) usage ;;
+esac

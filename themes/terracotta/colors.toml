@@ -1,0 +1,32 @@
+# Terracotta, converted from its base16 palette by tools/theme-from-base16.
+mode = "dark"
+
+accent = "#e07a50"
+selection = "#42332b"
+muted = "#7d685a"
+
+background = "#231a16"
+dark_background = "#1a1411"
+darker_background = "#130e0c"
+lighter_background = "#2e231e"
+
+foreground = "#eadccd"
+dark_foreground = "#b09a88"
+light_foreground = "#f3e9de"
+bright_foreground = "#faf5ef"
+
+red = "#e5695b"
+yellow = "#e3b866"
+orange = "#e9905a"
+green = "#a3b46b"
+cyan = "#78b3a3"
+blue = "#7fa6c9"
+magenta = "#c98fb5"
+brown = "#b0704a"
+
+bright_red = "#ec8f84"
+bright_yellow = "#eaca8c"
+bright_green = "#bac790"
+bright_cyan = "#9ac6ba"
+bright_blue = "#9fbcd7"
+bright_magenta = "#d7abc8"

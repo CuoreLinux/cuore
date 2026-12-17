@@ -1,0 +1,16 @@
+# Upstream test files that also fail on unmodified upstream v4.0.4 in the test
+# container (DECISIONS.md D70): the container has no updatedb, no sibling
+# package-repository checkout, no real hardware and no running desktop. tests/all
+# --upstream fails on any other failing file, and says when one of these passes.
+test/shell.d/bar-test.sh
+test/shell.d/config-test.sh
+test/shell.d/dev-link-test.sh
+test/shell.d/hw-hybrid-gpu-test.sh
+test/shell.d/locate-test.sh
+test/shell.d/monitor-clamshell-scale-test.sh
+test/shell.d/network-qr-test.sh
+test/shell.d/release-ai-port-test.sh
+test/shell.d/setup-security-sshd-test.sh
+test/shell.d/snapper-test.sh
+test/shell.d/ssh-reconnect-test.sh
+test/shell.d/unowned-system-paths-test.sh

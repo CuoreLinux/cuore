@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# cuore:summary=Control the Cuore menu (toggle / summon / close / refresh)
+# cuore:args=[toggle|summon|close|refresh|ping] [route]
+# cuore:examples=cuore menu | cuore menu toggle system | cuore menu summon style.theme | cuore menu refresh
+
+# Thin wrapper around the standard plugin IPC surface. The menu is the
+# first-party `cuore.menu` plugin; routes are passed as JSON payload.
+
+set -euo pipefail
+
+verb="${1-toggle}"
+route="${2-root}"
+
+menu_payload() {
+  jq -nc --arg menu "$1" '{ menu: $menu }'
+}
+
+case "$verb" in
+  toggle)
+    exec cuore-shell shell toggle cuore.menu "$(menu_payload "$route")"
+    ;;
+  summon)
+    exec cuore-shell shell summon cuore.menu "$(menu_payload "$route")"
+    ;;
+  close)
+    exec cuore-shell shell hide cuore.menu
+    ;;
+  refresh | ping)
+    exec cuore-shell shell call cuore.menu "$verb" "{}"
+    ;;
+  -h | --help | help)
+    cat <<USAGE
+Usage: cuore menu [verb] [route]
+
+Verbs:
+  toggle [route]   Open the menu at <route>, or close it if already open. Default verb.
+  summon [route]   Always open the menu (no close-if-visible toggle).
+  close            Close the menu if it is visible.
+  refresh          Re-parse the menu JSONC files.
+  ping             Health check.
+
+Route is an item id (e.g. setup.power) or alias (e.g. power). Defaults to
+"root", which opens the top-level menu.
+USAGE
+    exit 0
+    ;;
+  *)
+    echo "cuore-menu: unknown verb '$verb'. Try 'cuore menu --help'." >&2
+    exit 2
+    ;;
+esac

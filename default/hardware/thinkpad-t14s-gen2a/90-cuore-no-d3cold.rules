@@ -1,0 +1,4 @@
+# ThinkPad T14s Gen 2a: keep the NVMe, Ethernet, Wi-Fi and USB controllers out of
+# D3cold. Waking them from it runs a slow firmware path, so every resume from sleep
+# stalled for about 10 seconds. Installed by cuore-install-hardware-t14s-sleep.
+ACTION!="remove", SUBSYSTEM=="pci", KERNEL=="0000:0[1-4]:00.0|0000:05:00.[134]", ATTR{d3cold_allowed}="0"

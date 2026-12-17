@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# cuore:summary=Refresh the SDDM theme from default
+# cuore:requires-sudo=true
+
+# Reuse the fixed-file publisher so root never resolves an untrusted source or
+# follows a destination symlink while restoring the packaged SDDM theme.
+exec "$CUORE_PATH/bin/cuore-plymouth-set" --refresh-sddm-default

@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# cuore:summary=Open an image in Satty, the screenshot editor
+# cuore:group=capture
+# cuore:args=<image>
+
+# Saving writes back to the same file, and Return copies the edited image to
+# the clipboard, as upstream's screenshot command ran Satty before it moved to
+# another editor (cuore D127).
+
+[[ -n ${1:-} ]] || {
+  echo "usage: cuore-capture-edit IMAGE" >&2
+  exit 2
+}
+
+exec satty --filename "$1" \
+  --output-filename "$1" \
+  --actions-on-enter save-to-clipboard \
+  --save-after-copy \
+  --copy-command 'wl-copy --type image/png'

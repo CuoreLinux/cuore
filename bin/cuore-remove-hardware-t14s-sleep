@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Remove the ThinkPad T14s Gen 2a sleep fix.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+sudo rm -f /etc/udev/rules.d/90-cuore-no-d3cold.rules
+sudo udevadm control --reload
+echo "Sleep fix removed. It stops applying after the next restart."

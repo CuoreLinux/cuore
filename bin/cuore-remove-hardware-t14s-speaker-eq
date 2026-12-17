@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# cuore:summary=Remove the ThinkPad T14s Gen 2a speaker EQ.
+
+set -euo pipefail
+
+systemctl --user disable --now cuore-speaker-eq.service 2>/dev/null || true
+rm -f "$HOME/.config/systemd/user/cuore-speaker-eq.service"
+rm -f "$HOME/.local/share/easyeffects/output/thinkpad-t14s-gen2a-speakers.json"
+rm -f "$HOME/.local/share/easyeffects/autoload/output/alsa_output.pci-0000_05_00.6.HiFi__Speaker__sink:Speaker.json"
+systemctl --user daemon-reload
+echo "Speaker EQ removed. EasyEffects stays installed; remove it with Remove > Package if you like."

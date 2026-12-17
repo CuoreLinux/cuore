@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# cuore:summary=After booting a snapshot, offer to restore it
+# cuore:hidden=true
+
+# Login runs this (default/hypr/autostart.lua, D151). On a snapshot boot -- the
+# boot menu's Snapshots entry, root mounted from @/.snapshots/<n>/snapshot -- it
+# waits for the notification service and says so; clicking the notice opens a
+# terminal running cuore-snapshot restore, which asks before doing anything. On
+# a normal boot it does nothing. It replaces limine-snapper-sync's own notice,
+# which starts before the shell can show it and whose buttons Cuore's
+# notifications don't show (config/autostart/limine-restore-notify.desktop).
+
+set -euo pipefail
+
+cmdline=$(cat "${CUORE_CMDLINE:-/proc/cmdline}")
+[[ $cmdline =~ rootflags=[^[:space:]]*subvol=[^[:space:]]*/([0-9]+)/snapshot ]] || exit 0
+snapshot=${BASH_REMATCH[1]}
+
+cuore-notification-wait || true
+cuore-notification-send -u critical -g 󰋚 "Running snapshot $snapshot" \
+  "Click to keep it as your system. Restart to go back to the current one." \
+  --exec cuore-launch-floating-terminal-with-presentation cuore-snapshot restore

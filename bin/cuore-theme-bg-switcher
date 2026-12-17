@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# cuore:summary=Open the Cuore background switcher
+# cuore:group=theme
+# cuore:name=bg-switcher
+# cuore:aliases=cuore background
+
+theme_name=$(cat "$HOME/.local/state/cuore/current/theme.name" 2>/dev/null)
+current_background=$(readlink -f "$HOME/.local/state/cuore/current/background" 2>/dev/null)
+
+cuore-menu-images \
+  --selected "$current_background" \
+  "$HOME/.local/state/cuore/current/theme/backgrounds" \
+  "$HOME/.config/cuore/backgrounds/$theme_name"

@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# cuore:summary=Launch a URL as a web app in the default supported browser
+# cuore:args=<url>
+
+# Where desktop entries are looked up; tests point it at their own folders.
+read -r -a application_dirs <<<"${CUORE_APPLICATION_DIRS:-$HOME/.local/share/applications $HOME/.nix-profile/share/applications /usr/share/applications}"
+
+desktop_exec() {
+  local dir
+  for dir in "${application_dirs[@]}"; do
+    [[ -f $dir/$1 ]] && sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$dir/$1" | head -1 && return
+  done
+}
+
+browser=$(xdg-settings get default-web-browser 2>/dev/null)
+
+# Web app windows need a Chromium-based browser: the default if it is one,
+# otherwise any that is installed (D93).
+case $browser in
+google-chrome* | brave* | opera* | vivaldi* | helium* | chromium*) candidates=("$browser") ;;
+*) candidates=() ;;
+esac
+candidates+=(chromium.desktop brave-browser.desktop brave-origin.desktop google-chrome.desktop)
+
+for candidate in "${candidates[@]}"; do
+  browser_exec=$(desktop_exec "$candidate")
+  if [[ -n $browser_exec ]]; then
+    exec setsid uwsm-app -- "$browser_exec" --app="$1" "${@:2}"
+  fi
+done
+
+# No Chromium-based browser: open the page in whatever browser there is.
+exec cuore-launch-browser "$1"

@@ -1,0 +1,65 @@
+#!/bin/bash
+# Fails when a file git tracks contains a private term: a personal address, the
+# serial number of somebody's screen, a path into a home folder. The secret scan
+# looks for keys and passwords; this looks for what is not secret but is nobody
+# else's business.
+#
+# The terms are not in this repository, or the check would publish what it
+# guards. They come from a file outside it, one term to a line (blank lines and
+# lines starting with # are skipped), compared without regard to case:
+#
+#   CUORE_PRIVATE_TERMS        path of the file
+#                              (default ~/.config/cuore-dev/private-terms)
+#   CUORE_PRIVATE_TERMS_LIST   the list itself, for a CI secret
+#
+# Without either the check is skipped and says so. A match is reported as
+# file:line and the number of the term in the list, never the term or the
+# line's text: the report may end up in a public log.
+#
+# Exit codes: 0 clean or skipped, 1 a term was found, 2 usage.
+
+set -euo pipefail
+
+(($# == 0)) || {
+  echo "Usage: tools/private-terms" >&2
+  exit 2
+}
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+file=${CUORE_PRIVATE_TERMS:-$HOME/.config/cuore-dev/private-terms}
+if [[ -n ${CUORE_PRIVATE_TERMS_LIST:-} ]]; then
+  list=$CUORE_PRIVATE_TERMS_LIST
+elif [[ -f $file ]]; then
+  list=$(<"$file")
+else
+  echo "private terms: skipped, no list (see tools/private-terms)"
+  exit 0
+fi
+
+terms=()
+while IFS= read -r term; do
+  term=${term%$'\r'}
+  [[ -n ${term//[[:space:]]/} && $term != \#* ]] || continue
+  terms+=("$term")
+done <<<"$list"
+if ((${#terms[@]} == 0)); then
+  echo "private terms: skipped, the list is empty"
+  exit 0
+fi
+
+found=0
+for i in "${!terms[@]}"; do
+  # -a reads binary files as well: a keyring holds an address in plain bytes.
+  # -F takes the term as plain text.
+  while IFS=: read -r path line _; do
+    echo "private term $((i + 1)) in $path:$line"
+    found=$((found + 1))
+  done < <(git grep -n -a -i -F -e "${terms[i]}" -- . || true)
+done
+
+if ((found > 0)); then
+  echo "private terms: $found place(s) in tracked files" >&2
+  exit 1
+fi
+echo "private terms: none of ${#terms[@]} in the tracked files"

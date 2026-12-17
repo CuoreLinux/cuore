@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# cuore:summary=Framework Laptop 16: control the keyboard's lighting (qmk_hid), built from the AUR.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+if ! cuore-hw-framework16; then
+  echo "This is only for the Framework Laptop 16." >&2
+  exit 1
+fi
+
+cuore-pkg-aur-add qmk-hid
+echo "Keyboard lighting control installed (qmk_hid)."

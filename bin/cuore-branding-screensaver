@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# cuore:summary=Edit, set, or reset screensaver branding
+# cuore:group=branding
+# cuore:name=screensaver
+# cuore:args=<image|text|reset>
+# cuore:examples=cuore branding screensaver image | cuore branding screensaver text | cuore branding screensaver reset
+
+set -euo pipefail
+
+case "${1:-}" in
+image)
+  image=$(cuore-file-select --title "Pick PNG or SVG for screensaver" --extensions "png svg")
+  if cuore-transcode-ascii "$image" ~/.config/cuore/branding/screensaver.txt; then
+    cuore-launch-screensaver force >/dev/null 2>&1
+  fi
+  ;;
+text)
+  cuore-launch-editor ~/.config/cuore/branding/screensaver.txt >/dev/null 2>&1 && cuore-launch-screensaver force >/dev/null 2>&1
+  ;;
+reset)
+  cp "$CUORE_PATH/logo.txt" ~/.config/cuore/branding/screensaver.txt && cuore-launch-screensaver force >/dev/null 2>&1
+  ;;
+*)
+  echo "Usage: cuore-branding-screensaver <image|text|reset>" >&2
+  exit 1
+  ;;
+esac

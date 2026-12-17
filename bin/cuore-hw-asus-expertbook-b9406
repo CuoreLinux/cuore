@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Detect ASUS ExpertBook B9406 series laptops on Intel Panther Lake.
+
+cuore-hw-match "B9406" && cuore-hw-intel-ptl

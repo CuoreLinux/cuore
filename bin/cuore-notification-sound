@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# cuore:summary=Play a sound from the freedesktop sound theme
+# cuore:args=[<name>]
+# cuore:examples=cuore notification sound | cuore notification sound alarm-clock-elapsed
+
+# The notification service calls this for a notification that should be heard.
+# A missing sound or player is not an error: the notification is
+# on screen either way.
+
+name=${1:-message}
+[[ $name =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || {
+  echo "Usage: cuore-notification-sound [<name>], a sound of the freedesktop theme such as message or bell" >&2
+  exit 2
+}
+
+sound="${CUORE_SOUNDS_DIR:-/usr/share/sounds/freedesktop/stereo}/$name.oga"
+[[ -f $sound ]] || exit 0
+cuore-cmd-present pw-play || exit 0
+exec pw-play --media-role Notification "$sound"

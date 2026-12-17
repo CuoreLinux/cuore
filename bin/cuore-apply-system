@@ -1,0 +1,84 @@
+#!/bin/bash
+
+# cuore:summary=Apply Cuore system setup in the installed target
+# cuore:group=apply
+# cuore:requires-sudo=true
+# cuore:examples=cuore apply system --install-user alex --first-install
+# cuore:hidden=true
+
+set -euo pipefail
+
+usage() {
+  cat <<USAGE
+Usage: cuore apply system --install-user USER [--first-install|--upgrade]
+
+Runs root-owned Cuore system setup. The ISO calls this in the target chroot
+after packages are installed and the target user exists. It also calls
+cuore-apply-hardware, so hardware setup cannot be accidentally skipped.
+USAGE
+}
+
+install_user="${CUORE_INSTALL_USER:-}"
+first_install=0
+upgrade=0
+
+while (($#)); do
+  case "$1" in
+    --install-user)
+      install_user="${2:-}"
+      shift 2
+      ;;
+    --first-install)
+      first_install=1
+      shift
+      ;;
+    --upgrade)
+      upgrade=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if (( EUID != 0 )); then
+  echo "Error: cuore-apply-system must run as root" >&2
+  exit 1
+fi
+
+if [[ -z $install_user || $install_user == "root" ]]; then
+  echo "Error: --install-user must name the target non-root user" >&2
+  exit 1
+fi
+
+if ! getent passwd "$install_user" >/dev/null; then
+  echo "Error: user '$install_user' does not exist" >&2
+  exit 1
+fi
+
+export CUORE_INSTALL_USER="$install_user"
+export CUORE_FIRST_INSTALL="$first_install"
+export CUORE_UPGRADE="$upgrade"
+export CUORE_PATH="${CUORE_PATH:-/usr/share/cuore}"
+export CUORE_INSTALL="${CUORE_INSTALL:-$CUORE_PATH/install}"
+export CUORE_INSTALL_LOG_FILE="${CUORE_INSTALL_LOG_FILE:-/var/log/cuore-install.log}"
+export PATH="$CUORE_PATH/bin:$PATH"
+
+source "$CUORE_INSTALL/helpers/logging.sh"
+start_install_log
+
+source "$CUORE_INSTALL/config/all.sh"
+
+cuore-apply-hardware --install-user "$install_user"
+
+source "$CUORE_INSTALL/login/all.sh"
+source "$CUORE_INSTALL/post-install/all.sh"
+
+stop_install_log

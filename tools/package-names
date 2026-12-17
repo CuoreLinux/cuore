@@ -1,0 +1,165 @@
+#!/bin/bash
+# Every package name Cuore hands to pacman or the AUR helper, and whether a
+# repository Cuore uses carries it. A name no repository has only
+# shows when a user runs the one command that asks for it.
+#
+#   tools/package-names list     name, how it is installed (pacman | aur | either), and where it is named
+#   tools/package-names check    look every name up and rewrite tests/package-names.tsv;
+#                                needs pacman's sync databases and the network (for the AUR)
+#
+# The list is read from the text of bin/, install/ and the menu, so it follows
+# the ways Cuore writes an install: the package lists, the catalog, a call to
+# cuore-pkg-add, cuore-pkg-aur-add, cuore-pkg-missing, cuore-install-app,
+# cuore-install-and-launch, cuore-install-font or cuore-install-terminal, a
+# plain `pacman -S`, and an array or variable named for packages.
+# test/shell.d/package-names-test.sh holds every name found to the checked file.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+KNOWN=$ROOT/tests/package-names.tsv
+
+is_name() { [[ $1 =~ ^[a-z0-9][a-z0-9@._+-]+$ ]]; }
+
+# Words of a call, with 'quoted words' and "quoted words" kept whole. In the
+# menu a call ends inside a JSON string, so its last word drags `"},` along.
+words() { grep -oE "'[^']*'|\"[^\"]*\"|[^[:space:]]+" <<<"$1" | sed -e 's/[\"},]*$//' -e "s/^['\"]//" -e "s/['\"]$//" -e 's/\\"//g'; }
+
+emit() { # how file word...
+  local how=$1 file=$2 word
+  shift 2
+  for argument in "$@"; do
+    for word in $argument; do
+      is_name "$word" && printf '%s\t%s\t%s\n' "$word" "$how" "$file"
+    done
+  done
+  return 0
+}
+
+scan_file() {
+  local file=$1 rel=${1#"$ROOT/"} text call how
+  # Comments out, continued lines joined.
+  text=$(grep -vE '^[[:space:]]*#' "$file" | sed -e ':a' -e '/\\$/N' -e 's/\\\n//' -e 'ta')
+
+  while IFS= read -r call; do
+    [[ -n $call ]] || continue
+    # A redirection ends the arguments, and so does the end of a JSON string.
+    call=${call%%>*}
+    call=${call%%\",*}
+    mapfile -t w < <(words "$call")
+    case ${w[0]} in
+      cuore-pkg-add) emit pacman "$rel" "${w[@]:1}" ;;
+      cuore-pkg-aur-add) emit aur "$rel" "${w[@]:1}" ;;
+      cuore-pkg-missing) emit either "$rel" "${w[@]:1}" ;;
+      pacman)
+        # Only an install: -S with no query or list letter.
+        [[ ${w[1]:-} =~ ^-S[yuw]*$ ]] && emit pacman "$rel" "${w[@]:2}"
+        ;;
+      cuore-install-app | cuore-install-and-launch)
+        how=pacman
+        [[ ${w[1]:-} == --aur ]] && how=aur && w=("${w[0]}" "${w[@]:2}")
+        # <display name> <packages> [desktop id]
+        emit "$how" "$rel" "${w[2]:-}"
+        ;;
+      cuore-install-font) emit pacman "$rel" "${w[2]:-}" ;;
+      cuore-install-terminal) emit pacman "$rel" "${w[1]:-}" ;;
+    esac
+  done < <(grep -oE "(cuore-pkg-add|cuore-pkg-aur-add|cuore-pkg-missing|cuore-install-app|cuore-install-and-launch|cuore-install-font|cuore-install-terminal|pacman -S[a-z]*)( [^;&|)]*)?" <<<"$text" || true)
+
+  # PACKAGES=(a b), packages+=(c), VULKAN_DRIVERS=([amd]="a b"), some_pkg=name.
+  while IFS= read -r call; do
+    call=${call#*=}
+    # Out: the keys of a map, anything a command or a variable fills in, quotes.
+    call=$(sed -E -e 's/\[[^]]*\]=//g' -e 's/\$[({]?[A-Za-z_@#!*][^[:space:]]*//g' -e 's/[()"]/ /g' -e "s/'/ /g" <<<"$call")
+    # shellcheck disable=SC2086
+    emit pacman "$rel" $call
+  done < <(grep -oE "\b[A-Za-z_]*(PACKAGES|packages|DRIVERS|PKGS|pkgs)\+?=\([^)]*\)|\b[a-z_]*(pkg|package)=[a-z0-9][a-z0-9@._+-]+" <<<"$text" || true)
+}
+
+list() {
+  local file id name source what rest
+  for file in "$ROOT"/install/*.packages; do
+    while IFS= read -r name; do
+      name=${name%%#*}
+      name=${name//[[:space:]]/}
+      [[ -n $name ]] && printf '%s\tpacman\t%s\n' "$name" "${file#"$ROOT/"}"
+    done <"$file"
+  done
+
+  while IFS=$'\t' read -r id _ name _ _ source _ what rest; do
+    [[ -z $id || $id == \#* ]] && continue
+    case $source in
+      arch | cuore) emit pacman default/cuore/catalog.tsv "$what" ;;
+      aur) emit aur default/cuore/catalog.tsv "$what" ;;
+    esac
+  done <"$ROOT/default/cuore/catalog.tsv"
+
+  shopt -s globstar nullglob
+  for file in "$ROOT"/bin/* "$ROOT"/install/**/*.sh "$ROOT"/default/cuore/cuore-menu.jsonc; do
+    [[ -f $file ]] && scan_file "$file"
+  done
+  return 0
+}
+
+case ${1:-} in
+  list) list | sort -u ;;
+  check)
+    names=$(list | sort -u)
+    official=$(pacman -Sl core extra multilib 2>/dev/null | awk '{print $2 "\t" $1}')
+    cuore=$(pacman -Slq cuore 2>/dev/null || true)
+    [[ -n $official ]] || { echo "pacman has no sync databases for core, extra and multilib" >&2; exit 1; }
+    mapfile -t unique < <(cut -f1 <<<"$names" | sort -u)
+    declare -A where=()
+    rest=()
+    for name in "${unique[@]}"; do
+      if grep -qxF -- "$name" <<<"$cuore"; then
+        where[$name]=cuore
+      elif repo=$(awk -F'\t' -v n="$name" '$1 == n { print $2; exit }' <<<"$official") && [[ -n $repo ]]; then
+        where[$name]=$repo
+      elif provider=$(pacman -Sp --print-format '%r' -- "$name" 2>/dev/null | head -1) && [[ -n $provider ]]; then
+        # Not a package's own name, but something one provides (a group or a
+        # virtual package): pacman installs it all the same.
+        where[$name]="$provider (provided)"
+      else
+        rest+=("$name")
+      fi
+    done
+    if ((${#rest[@]})); then
+      query=""
+      for name in "${rest[@]}"; do query+="&arg[]=$name"; done
+      found=$(curl -fsS --max-time 30 "https://aur.archlinux.org/rpc/v5/info?${query#&}" | jq -r '.results[].Name')
+      for name in "${rest[@]}"; do
+        if grep -qxF -- "$name" <<<"$found"; then
+          where[$name]=aur
+        elif ticket=$(awk -F'\t' -v n="$name" '$1 == n { print $2; exit }' "$ROOT/tests/package-names-known-missing.txt") && [[ -n $ticket ]]; then
+          where[$name]="known missing ($ticket)"
+        else
+          where[$name]=MISSING
+        fi
+      done
+    fi
+    {
+      echo "# Every package name Cuore installs and the repository that carries it,"
+      echo "# written by tools/package-names check on $(date +%F). MISSING: no repository"
+      echo "# Cuore uses has it; known missing: the same, with the ticket that settles it"
+      echo "# (tests/package-names-known-missing.txt). Read by test/shell.d/package-names-test.sh."
+      for name in "${unique[@]}"; do printf '%s\t%s\n' "$name" "${where[$name]}"; done
+    } >"$KNOWN"
+    status=0
+    while IFS=$'\t' read -r name how file; do
+      repo=${where[$name]}
+      case $how:$repo in
+        *:MISSING) echo "MISSING: $name ($file)"; status=1 ;;
+        pacman:aur) echo "AUR-only but installed with pacman: $name ($file)"; status=1 ;;
+        *:known\ missing*) echo "known missing: $name, $repo ($file)" ;;
+        aur:aur | either:* | pacman:*) ;;
+        aur:*) echo "note: $name is in $repo but installed through the AUR helper ($file)" ;;
+      esac
+    done <<<"$names"
+    exit $status
+    ;;
+  *)
+    echo "Usage: tools/package-names list | check" >&2
+    exit 2
+    ;;
+esac

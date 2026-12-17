@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# cuore:summary=Remove the Framework Laptop 16 keyboard lighting control.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+cuore-pkg-drop qmk-hid
+echo "Keyboard lighting control removed."

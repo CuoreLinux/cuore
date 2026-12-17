@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# cuore:summary=Install Docker with its firewall protections, and start its socket
+# cuore:requires-sudo=true
+
+# Docker's published ports bypass ufw unless ufw-docker's rules are in place, so
+# it comes with Docker (from Cuore's repository) and the firewall is refreshed
+# (D96). Nobody joins the docker group: see install/config/docker.sh.
+set -e
+
+echo "Installing Docker..."
+cuore-pkg-add docker docker-compose docker-buildx ufw-docker
+sudo systemctl enable docker.socket
+# Starting it needs a running system; during installation it starts on first boot.
+sudo systemctl start docker.socket 2>/dev/null || true
+cuore-firewall-refresh

@@ -1,0 +1,7 @@
+#!/bin/bash
+
+# cuore:summary=Apply the current theme keyboard color to supported keyboards
+# cuore:hidden=true
+
+cuore-theme-set-keyboard-asus-rog
+cuore-theme-set-keyboard-f16

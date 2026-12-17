@@ -1,0 +1,32 @@
+# Cuore, converted from its base16 palette by tools/theme-from-base16.
+mode = "dark"
+
+accent = "#78a4d4"
+selection = "#33302c"
+muted = "#5a544d"
+
+background = "#1a1817"
+dark_background = "#141211"
+darker_background = "#0e0d0d"
+lighter_background = "#24211f"
+
+foreground = "#e6ddcf"
+dark_foreground = "#9c9489"
+light_foreground = "#f1eadf"
+bright_foreground = "#faf6ef"
+
+red = "#e5677a"
+yellow = "#e3bf6f"
+orange = "#e8925b"
+green = "#97b86b"
+cyan = "#6fb5ae"
+blue = "#78a4d4"
+magenta = "#c792d8"
+brown = "#b37a52"
+
+bright_red = "#ec8d9b"
+bright_yellow = "#eacf93"
+bright_green = "#b1ca90"
+bright_cyan = "#93c8c2"
+bright_blue = "#9abbdf"
+bright_magenta = "#d5ade2"

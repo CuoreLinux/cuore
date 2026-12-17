@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the saved keyboard backlight level in step with its key
+
+[Service]
+ExecStart=/usr/bin/cuore-keyboard-light-sync
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

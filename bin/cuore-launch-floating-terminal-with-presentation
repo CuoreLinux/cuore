@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# cuore:summary=Launch a floating terminal with the Cuore presentation wrapper
+# cuore:args=<command>
+
+# Export the current theme's gum styling so gum widgets match the active theme
+# even after a theme switch (the inherited environment is captured at login).
+source cuore-restart-gum
+
+cmd="$*"
+presentation_script="cuore-show-logo; $cmd; if (( \$? != 130 )); then cuore-show-done; fi"
+
+exec setsid uwsm-app -- xdg-terminal-exec --app-id=org.cuore.terminal --title=Cuore -e bash -c "$presentation_script"

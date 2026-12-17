@@ -1,0 +1,32 @@
+# limone: made with `cuore theme make limone --color #d9a521 --light`.
+mode = "light"
+
+accent = "#7c5e13"
+selection = "#ece1c6"
+muted = "#706a5c"
+
+background = "#f8f4ea"
+dark_background = "#f4eede"
+darker_background = "#f0e7d1"
+lighter_background = "#fcfaf5"
+
+foreground = "#2b271d"
+dark_foreground = "#676151"
+light_foreground = "#1f1c14"
+bright_foreground = "#13110b"
+
+red = "#a12b27"
+yellow = "#85671a"
+orange = "#a4531a"
+green = "#5b7431"
+cyan = "#457765"
+blue = "#3d6081"
+magenta = "#7e3a7f"
+brown = "#885d37"
+
+bright_red = "#78201d"
+bright_yellow = "#644d14"
+bright_green = "#445724"
+bright_cyan = "#34594c"
+bright_blue = "#2e4861"
+bright_magenta = "#5f2b5f"

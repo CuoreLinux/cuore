@@ -1,0 +1,43 @@
+#!/bin/bash
+
+# cuore:summary=Install Arch packages if they are missing
+# cuore:args=<packages...>
+# cuore:examples=cuore pkg add jq ripgrep
+# cuore:requires-sudo=true
+
+if cuore-pkg-missing "$@"; then
+  # pacman's errors are kept, and still shown, to tell one failure apart below.
+  errors=$(mktemp)
+  trap 'rm -f "$errors"' EXIT
+  status=0
+  exec 3> >(tee "$errors" >&2)
+  tee_pid=$!
+  if (( EUID == 0 )); then
+    pacman -S --noconfirm --needed -- "$@" 2>&3 || status=$?
+  else
+    sudo pacman -S --noconfirm --needed -- "$@" 2>&3 || status=$?
+  fi
+  # Close the copy and wait for it, so every error is in the file before it is read.
+  exec 3>&-
+  wait "$tee_pid" 2>/dev/null || true
+
+  if (( status != 0 )); then
+    # A file the mirror no longer has: the local package list is older than the
+    # mirror. Updating the whole system is the fix; refreshing the list
+    # alone would leave a half-updated system.
+    if grep -q 'failed retrieving file .*404' "$errors"; then
+      echo -e "\033[33mYour package list is out of date. Run 'cuore update' first, then try again.\033[0m" >&2
+    fi
+    exit 1
+  fi
+fi
+
+for pkg in "$@"; do
+  # Secondary check to handle states where pacman doesn't actually register an error
+  if ! pacman -Q -- "$pkg" &>/dev/null; then
+    echo -e "\033[31mError: Package '$pkg' did not install\033[0m" >&2
+    exit 1
+  fi
+done
+
+exit 0

@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# cuore:summary=Open Voxtype configuration
+
+set -e
+
+cuore-launch-floating-terminal-with-presentation "voxtype configure"
+cuore-restart-shell

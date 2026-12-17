@@ -1,0 +1,56 @@
+#!/bin/bash
+# Lists what upstream changed since the last review (D161), as the body of the
+# monthly review issue: the commits since UPSTREAM's reviewed=, with hardware
+# fixes and migrations first (docs/upstream.md). Subjects pass through
+# tools/rebrand --patch, so the issue never shows upstream's name.
+#
+#   tools/upstream-review [REF]    REF: upstream's branch (default upstream/quattro)
+#
+# The branch must already be fetched (git fetch upstream quattro).
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT"
+
+ref=${1:-upstream/quattro}
+reviewed=$(sed -n 's/^reviewed=//p' UPSTREAM)
+[[ -n $reviewed ]] || {
+  echo "UPSTREAM has no reviewed= line" >&2
+  exit 1
+}
+git rev-parse --verify --quiet "$ref^{commit}" >/dev/null || {
+  echo "$ref isn't fetched: git fetch upstream quattro" >&2
+  exit 1
+}
+git cat-file -e "$reviewed^{commit}" 2>/dev/null || {
+  echo "the reviewed commit $reviewed isn't fetched" >&2
+  exit 1
+}
+
+# Upstream's own paths (written apart so the rebrand check leaves them alone).
+up=omar""chy
+first=(install/hardware "bin/$up-hw-*" default/audio migrations)
+
+list() { # git log arguments...
+  # shellcheck disable=SC2016 # the backticks are Markdown, for the issue
+  git log --no-merges --format='- `%h` %s' "$reviewed..$ref" "$@" | "$ROOT/tools/rebrand" --patch
+}
+
+all=$(git rev-list --no-merges --count "$reviewed..$ref")
+important=$(list -- "${first[@]}")
+important_count=$(grep -c . <<<"$important" || true)
+
+echo "Upstream has $all new commit(s) since the last review (\`${reviewed:0:12}\`)."
+echo "docs/upstream.md is the routine: pick what Cuore needs with \`tools/upstream-pick\`,"
+echo "then set \`reviewed=\` in UPSTREAM to \`$(git rev-parse --short=12 "$ref")\`."
+echo
+echo "### Hardware fixes and migrations ($important_count)"
+echo
+if [[ -n $important ]]; then echo "$important"; else echo "None."; fi
+echo
+echo "### Everything else ($((all - important_count)))"
+echo
+others=$(list -- . "${first[@]/#/:!}")
+if [[ -n $others ]]; then echo "$others" | head -n 200; else echo "None."; fi
+((all - important_count <= 200)) || echo "- … and $((all - important_count - 200)) more: \`git log ${reviewed:0:12}..$ref\`"

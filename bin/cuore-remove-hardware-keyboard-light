@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Remove the keyboard light fix.
+
+set -euo pipefail
+
+systemctl --user disable --now cuore-keyboard-light-sync.service 2>/dev/null || true
+rm -f "$HOME/.config/systemd/user/cuore-keyboard-light-sync.service"
+systemctl --user daemon-reload
+echo "Keyboard light fix removed."

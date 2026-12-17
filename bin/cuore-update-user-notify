@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Compatibility wrapper for cuore-migrate-notify.
+# cuore:hidden=true
+
+exec cuore-migrate-notify "$@"

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.disk-speedtest",
+  "name": "Disk speed test",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Live disk write and read speed dials. Summon with: cuore-shell shell summon cuore.disk-speedtest",
+  "kinds": [
+    "panel"
+  ],
+  "entryPoints": {
+    "panel": "Panel.qml"
+  }
+}

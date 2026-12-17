@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Checking Cuore update entrypoint...
+When = PreTransaction
+Depends = cuore
+Exec = /usr/bin/cuore-update-pacman-guard
+AbortOnFail

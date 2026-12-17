@@ -1,0 +1,19 @@
+[menu]
+# High contrast (D143): scrim-alpha, selected-background-alpha, selected-border, selected-border-alpha, selected-border-width changed from default/themed/shell.toml.tpl.
+# Cards, rows, and selected-row treatment. Alpha companions (where present)
+# go from 0 (invisible) to 1 (opaque). scrim is the full-screen dim layer
+# behind the card. Clipboard and emojis inherit these tokens.
+background                = "#000000"
+background-alpha          = 1.0
+text                      = "#ffffff"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+scrim                     = "#000000"
+scrim-alpha               = 0.85
+selected-background       = "#ffffff"
+selected-background-alpha = 0.15
+selected-text             = "#ffd700"
+selected-border           = "#ffd700"
+selected-border-alpha     = 1.0
+# Width of the selected row's outline; 0 draws none.
+selected-border-width     = 2

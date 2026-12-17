@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# cuore:summary=Refresh the shell update status
+# cuore:hidden=true
+
+set -e
+
+if cuore-update-available >/dev/null; then
+  cuore-shell -q cuore.system-update refresh
+else
+  cuore-shell -q cuore.system-update clear
+fi

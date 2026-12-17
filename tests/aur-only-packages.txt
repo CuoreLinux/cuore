@@ -1,0 +1,32 @@
+# Packages Cuore installs that are not in Arch Linux's official repositories, so
+# they come from the AUR (D88). Checked against archlinux.org and the AUR on
+# 2026-10-04. Read by test/shell.d/aur-packages-test.sh and catalog-test.sh.
+1password
+1password-cli
+blipnet
+brave-bin
+brave-origin-bin
+cursor-bin
+dropbox
+dropbox-cli
+google-chrome
+herdr-bin
+lib32-nvidia-580xx-utils
+lmstudio-bin
+localsend-bin
+nautilus-dropbox
+nordvpn-bin
+nvidia-580xx-dkms
+nvidia-580xx-utils
+openclaw
+perplexity
+qmk-hid
+spotify
+sublime-text-4
+sunshine
+supergfxctl
+symfony-cli
+t3code-bin
+tuxedo-drivers-nocompatcheck-dkms
+voxtype-bin
+zen-browser-bin

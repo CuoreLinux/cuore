@@ -1,0 +1,32 @@
+# battito: made with `cuore theme make battito --color #e5677a --dark`.
+mode = "dark"
+
+accent = "#e67082"
+selection = "#3b2629"
+muted = "#917e80"
+
+background = "#1a1213"
+dark_background = "#130d0e"
+darker_background = "#0d0909"
+lighter_background = "#261a1c"
+
+foreground = "#e3d6d3"
+dark_foreground = "#9f8d89"
+light_foreground = "#eee5e3"
+bright_foreground = "#f8f3f2"
+
+red = "#e26570"
+yellow = "#e0b569"
+orange = "#e58d64"
+green = "#a8bd80"
+cyan = "#8cbbb7"
+blue = "#7f9aca"
+magenta = "#c074c8"
+brown = "#c99780"
+
+bright_red = "#e98b94"
+bright_yellow = "#e8c78e"
+bright_green = "#becda0"
+bright_cyan = "#a9ccc9"
+bright_blue = "#9fb3d7"
+bright_magenta = "#d097d6"

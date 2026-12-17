@@ -1,0 +1,3 @@
+cat <<EOF | sudo tee /etc/udev/rules.d/99-cuore.rules >/dev/null
+SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="/usr/bin/cuore-powerprofiles-set"
+EOF

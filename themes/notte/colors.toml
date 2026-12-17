@@ -1,0 +1,32 @@
+# Notte, converted from its base16 palette by tools/theme-from-base16.
+mode = "dark"
+
+accent = "#c7cede"
+selection = "#232c47"
+muted = "#55608a"
+
+background = "#0f1424"
+dark_background = "#0b0f1b"
+darker_background = "#080b14"
+lighter_background = "#171e33"
+
+foreground = "#d8dce8"
+dark_foreground = "#9aa3bd"
+light_foreground = "#e8ebf2"
+bright_foreground = "#f5f6fa"
+
+red = "#e87a8a"
+yellow = "#e6cc84"
+orange = "#e9a073"
+green = "#9ccc8f"
+cyan = "#7ccbd6"
+blue = "#8fa8f0"
+magenta = "#c39af0"
+brown = "#b08a70"
+
+bright_red = "#ee9ba7"
+bright_yellow = "#ecd9a3"
+bright_green = "#b5d9ab"
+bright_cyan = "#9dd8e0"
+bright_blue = "#abbef4"
+bright_magenta = "#d2b3f4"

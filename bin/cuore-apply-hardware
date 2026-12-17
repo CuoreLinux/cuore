@@ -1,0 +1,62 @@
+#!/bin/bash
+
+# cuore:summary=Apply Cuore hardware-specific packages and system configuration
+# cuore:group=apply
+# cuore:requires-sudo=true
+# cuore:examples=cuore apply hardware --install-user alex
+# cuore:hidden=true
+
+set -euo pipefail
+
+usage() {
+  cat <<USAGE
+Usage: cuore apply hardware --install-user USER
+
+Runs idempotent hardware detection/setup for the installed machine. This is
+called by cuore-apply-system during ISO finalization and can be rerun later
+for diagnostics or after hardware/package updates.
+USAGE
+}
+
+install_user="${CUORE_INSTALL_USER:-}"
+while (($#)); do
+  case "$1" in
+    --install-user)
+      install_user="${2:-}"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if (( EUID != 0 )); then
+  echo "Error: cuore-apply-hardware must run as root" >&2
+  exit 1
+fi
+
+if [[ -z $install_user || $install_user == "root" ]]; then
+  echo "Error: --install-user must name the target non-root user" >&2
+  exit 1
+fi
+
+if ! getent passwd "$install_user" >/dev/null; then
+  echo "Error: user '$install_user' does not exist" >&2
+  exit 1
+fi
+
+export CUORE_INSTALL_USER="$install_user"
+export CUORE_PATH="${CUORE_PATH:-/usr/share/cuore}"
+export CUORE_INSTALL="${CUORE_INSTALL:-$CUORE_PATH/install}"
+export CUORE_INSTALL_LOG_FILE="${CUORE_INSTALL_LOG_FILE:-/var/log/cuore-install.log}"
+export PATH="$CUORE_PATH/bin:$PATH"
+
+source "$CUORE_INSTALL/helpers/logging.sh"
+source "$CUORE_INSTALL/hardware/all.sh"

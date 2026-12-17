@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# cuore:summary=Keep the keyboard light at the level you set when waking from the screensaver.
+
+set -euo pipefail
+
+if ! cuore-hw-keyboard-backlight; then
+  echo "This computer has no keyboard light that reports its own key." >&2
+  exit 1
+fi
+
+install -Dm644 "$CUORE_PATH/default/systemd/user/cuore-keyboard-light-sync.service" \
+  "$HOME/.config/systemd/user/cuore-keyboard-light-sync.service"
+systemctl --user daemon-reload
+systemctl --user enable --now cuore-keyboard-light-sync.service
+echo "Keyboard light fix installed."

@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# cuore:summary=Restore the default Cuore Plymouth boot theme and SDDM login screen
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+"$CUORE_PATH/bin/cuore-refresh-plymouth"
+"$CUORE_PATH/bin/cuore-refresh-sddm"

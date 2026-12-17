@@ -1,0 +1,32 @@
+# glicine: made with `cuore theme make glicine --color #9a7fe0 --dark`.
+mode = "dark"
+
+accent = "#9d83e1"
+selection = "#2c263b"
+muted = "#837e91"
+
+background = "#14121a"
+dark_background = "#0f0d13"
+darker_background = "#0a090d"
+lighter_background = "#1d1a26"
+
+foreground = "#ddd3e3"
+dark_foreground = "#96899f"
+light_foreground = "#e9e3ee"
+bright_foreground = "#f5f2f8"
+
+red = "#da677a"
+yellow = "#d9b773"
+orange = "#de906e"
+green = "#a0bf8a"
+cyan = "#85bdc1"
+blue = "#779dd4"
+magenta = "#b876d3"
+brown = "#c2998a"
+
+bright_red = "#e48d9c"
+bright_yellow = "#e2c996"
+bright_green = "#b8cfa7"
+bright_cyan = "#a3ced1"
+bright_blue = "#99b5df"
+bright_magenta = "#ca98de"

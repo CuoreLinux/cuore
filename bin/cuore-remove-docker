@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# cuore:summary=Remove Docker and its firewall rules
+# cuore:requires-sudo=true
+
+# The firewall is refreshed after Docker goes but before ufw-docker does, so
+# ufw-docker can take its own rules out first (D96). Containers, images and
+# volumes in /var/lib/docker are left for the user to delete.
+set -e
+
+echo "Removing Docker..."
+sudo systemctl disable --now docker.socket docker.service 2>/dev/null || true
+cuore-pkg-drop docker-buildx docker-compose docker
+cuore-firewall-refresh
+cuore-pkg-drop ufw-docker
+echo "Docker's data is still in /var/lib/docker; delete it yourself if you don't need it."

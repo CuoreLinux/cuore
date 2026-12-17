@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# cuore:summary=Open Voxtype AI model setup
+
+set -e
+
+cuore-launch-floating-terminal-with-presentation "voxtype setup model"
+cuore-restart-shell

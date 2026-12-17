@@ -1,0 +1,7 @@
+# Google Chrome's public OAuth client value, in upstream history and our import; the
+# action that used it is removed (D72). Listed by fingerprint so any new copy is still caught.
+5d80f669c564befa241f6343e0636902be9931da:bin/omarchy-install-chromium-google-account:generic-api-key:12
+5d80f669c564befa241f6343e0636902be9931da:bin/omarchy-install-chromium-google-account:generic-api-key:13
+dac34aa5e0b1d9a8e96f33ed671db58cca4a242b:bin/omarchy-install-chromium-google-account:generic-api-key:9
+dac34aa5e0b1d9a8e96f33ed671db58cca4a242b:bin/omarchy-install-chromium-google-account:generic-api-key:10
+d5314cecb7f39ca92968a494f02aa7cde3904b9a:config/chromium-flags.conf:generic-api-key:5

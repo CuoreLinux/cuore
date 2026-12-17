@@ -1,0 +1,173 @@
+#!/bin/bash
+
+# cuore:summary=Remember the scale and place of every screen for each set of screens, and bring them back
+# cuore:args=[save|apply|knows <output>|forget|show]
+# cuore:examples=cuore hyprland monitor setup show | cuore hyprland monitor setup forget
+
+set -euo pipefail
+
+# One arrangement per set of connected screens (D211): a laptop
+# with the screen at home and the same laptop with the screen at work are two
+# sets, and each keeps its own scales and places. A screen is known by its
+# description (make, model, serial), not by its connector: a USB-C port hands
+# the same screen out as DP-1 one time and DP-2 the next.
+#
+# The arrangements are data, one file per set, one screen per line:
+# description, scale, x, y, separated by tabs. A description is only ever
+# compared with what the compositor reports; nothing read from a file is run.
+SETUPS_DIR="$HOME/.config/cuore/screens"
+
+usage() {
+  cat <<'USAGE'
+Usage: cuore-hyprland-monitor-setup save
+       cuore-hyprland-monitor-setup apply
+       cuore-hyprland-monitor-setup knows OUTPUT
+       cuore-hyprland-monitor-setup forget
+       cuore-hyprland-monitor-setup show
+
+save    remembers the scale and place of every screen that is on, for the set
+        of screens connected now
+apply   brings back what was remembered for the set connected now; exits 1
+        when nothing was
+knows   exits 0 when the set connected now has something remembered for OUTPUT
+forget  drops what was remembered for the set connected now
+show    prints what is remembered for the set connected now
+USAGE
+}
+
+# Every connected screen, one per line: who it is, its connector, whether it
+# is on, mode, scale, x, y, transform. Two screens with the same description
+# (no serial) are told apart by their connector.
+connected() {
+  hyprctl monitors all -j | jq -r '
+    (group_by(.description) | map(select(length > 1) | .[0].description)) as $twins
+    | .[]
+    | (.description | gsub("[\\t\\n\\r]"; " ")) as $description
+    | [(if (.description | IN($twins[])) then "\($description) @\(.name)" else $description end),
+       .name, (if .disabled == true then "off" else "on" end),
+       "\(.width)x\(.height)@\(.refreshRate)", .scale, .x, .y, (.transform // 0)]
+    | @tsv'
+}
+
+# The file of the set connected now: named after its screens, whatever order
+# or connector they come in.
+setup_file() {
+  local screens=$1 key
+  key=$(cut -f1 <<<"$screens" | LC_ALL=C sort | sha256sum | cut -c1-16)
+  echo "$SETUPS_DIR/$key.tsv"
+}
+
+# A remembered line is used only when it reads as what save writes.
+valid_entry() {
+  [[ $1 =~ ^[0-9]+([.][0-9]+)?$ && $2 =~ ^-?[0-9]{1,6}$ && $3 =~ ^-?[0-9]{1,6}$ ]] &&
+    awk -v scale="$1" 'BEGIN { exit !(scale >= 0.25 && scale <= 8) }'
+}
+
+# Prints "scale x y" remembered in file $1 for the screen $2, if any.
+remembered() {
+  local file=$1 who=$2 description scale x y
+  [[ -f $file ]] || return 1
+  while IFS=$'\t' read -r description scale x y; do
+    [[ $description == "$who" ]] || continue
+    valid_entry "$scale" "$x" "$y" || return 1
+    echo "$scale $x $y"
+    return 0
+  done < <(grep -v '^#' "$file")
+  return 1
+}
+
+save() {
+  local screens file work who name state mode scale x y transform kept
+  screens=$(connected)
+  [[ -n $screens ]] || return 0
+  file=$(setup_file "$screens")
+  mkdir -p "$SETUPS_DIR"
+  work=$(mktemp "$SETUPS_DIR/.setup.XXXXXX")
+
+  {
+    echo "# Scale and place of each screen when exactly these are connected (cuore hyprland monitor setup)."
+    echo "# description, scale, x, y; separated by tabs. Delete the file to start over."
+    while IFS=$'\t' read -r who name state mode scale x y transform; do
+      if [[ $state == on ]]; then
+        printf '%s\t%s\t%s\t%s\n' "$who" "$(awk -v s="$scale" 'BEGIN { printf "%g", s }')" "$x" "$y"
+      elif kept=$(remembered "$file" "$who"); then
+        # A screen that is off now (the laptop's, with the lid shut) keeps
+        # what was remembered for it.
+        printf '%s\t%s\t%s\t%s\n' "$who" ${kept// /$'\t'}
+      fi
+    done <<<"$screens"
+  } >"$work"
+  mv "$work" "$file"
+}
+
+apply() {
+  local screens file who name state mode scale x y transform kept wanted_scale wanted_x wanted_y statements=""
+  screens=$(connected)
+  [[ -n $screens ]] || return 1
+  file=$(setup_file "$screens")
+  [[ -f $file ]] || return 1
+
+  while IFS=$'\t' read -r who name state mode scale x y transform; do
+    # A screen that is off stays off: the lid, or the user, turned it off.
+    [[ $state == on ]] || continue
+    # The connector's name goes into the statement below, so only a plain one
+    # may pass; mode and transform come from the compositor and are checked too.
+    [[ $name =~ ^[A-Za-z0-9._-]+$ && $mode =~ ^[0-9]+x[0-9]+@[0-9.]+$ && $transform =~ ^[0-7]$ ]] || continue
+    kept=$(remembered "$file" "$who") || continue
+    read -r wanted_scale wanted_x wanted_y <<<"$kept"
+    if awk -v a="$scale" -v b="$wanted_scale" 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(d < 0.005) }' &&
+      [[ $x == "$wanted_x" && $y == "$wanted_y" ]]; then
+      continue
+    fi
+    statements+="hl.monitor({ output = \"$name\", mode = \"$mode\", position = \"${wanted_x}x${wanted_y}\", scale = $wanted_scale, transform = $transform }) "
+  done <<<"$screens"
+
+  [[ -z $statements ]] || hyprctl eval "$statements" >/dev/null
+  return 0
+}
+
+knows() {
+  local output=$1 screens file who name rest
+  screens=$(connected)
+  file=$(setup_file "$screens")
+  while IFS=$'\t' read -r who name rest; do
+    [[ $name == "$output" ]] || continue
+    remembered "$file" "$who" >/dev/null
+    return
+  done <<<"$screens"
+  return 1
+}
+
+case "${1:-}" in
+save)
+  save
+  ;;
+apply)
+  apply
+  ;;
+knows)
+  [[ -n ${2:-} ]] || {
+    usage >&2
+    exit 2
+  }
+  knows "$2"
+  ;;
+forget)
+  rm -f "$(setup_file "$(connected)")"
+  ;;
+show)
+  file=$(setup_file "$(connected)")
+  if [[ -f $file ]]; then
+    grep -v '^#' "$file"
+  else
+    echo "Nothing is remembered for the screens connected now."
+  fi
+  ;;
+-h | --help)
+  usage
+  ;;
+*)
+  usage >&2
+  exit 2
+  ;;
+esac

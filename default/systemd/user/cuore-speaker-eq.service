@@ -1,0 +1,15 @@
+[Unit]
+Description=Speaker EQ (EasyEffects in the background)
+# EasyEffects is a Qt program and aborts without a display, so it follows the
+# desktop session: started with default.target it ran before the compositor,
+# crashed until systemd gave up, and the EQ never loaded (D188).
+After=graphical-session.target pipewire.service wireplumber.service
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+ExecStart=/usr/bin/easyeffects --service-mode
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

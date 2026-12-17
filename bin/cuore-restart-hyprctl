@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Reload hyprland configuration (used by the Cuore theme switching).
+
+hyprctl reload >/dev/null

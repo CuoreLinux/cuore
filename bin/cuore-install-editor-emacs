@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Install Emacs from Arch Linux's repositories
+
+# Upstream installed its own Emacs package with a theme and a daemon; that
+# package lived on upstream's server, so Cuore installs Arch's Emacs as it is.
+echo "Installing Emacs..."
+cuore-pkg-add emacs-wayland || exit 1
+
+setsid uwsm-app -- gtk-launch emacs >/dev/null 2>&1 &

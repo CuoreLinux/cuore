@@ -1,0 +1,32 @@
+# sabbia: made with `cuore theme make sabbia --color #b8763a --light`.
+mode = "light"
+
+accent = "#825329"
+selection = "#ebd8c7"
+muted = "#70665c"
+
+background = "#f8f1ea"
+dark_background = "#f4e9df"
+darker_background = "#efe0d2"
+lighter_background = "#fcf8f6"
+
+foreground = "#2b231d"
+dark_foreground = "#675b51"
+light_foreground = "#1f1914"
+bright_foreground = "#130f0b"
+
+red = "#9d262a"
+yellow = "#87661d"
+orange = "#a14f1d"
+green = "#5b7334"
+cyan = "#427267"
+blue = "#3a5c83"
+magenta = "#7b3582"
+brown = "#845839"
+
+bright_red = "#761d1f"
+bright_yellow = "#654d16"
+bright_green = "#445627"
+bright_cyan = "#31564e"
+bright_blue = "#2c4563"
+bright_magenta = "#5c2861"

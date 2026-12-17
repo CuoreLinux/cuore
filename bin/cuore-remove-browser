@@ -1,0 +1,63 @@
+#!/bin/bash
+
+# cuore:summary=Remove a supported browser and clean up Cuore browser defaults
+# cuore:args=<chrome|brave|brave-origin|firefox|zen>
+# cuore:examples=cuore remove browser firefox | cuore remove browser brave
+# cuore:requires-sudo=true
+
+set_fallback_default_browser() {
+  local current_browser
+  current_browser=$(env -u BROWSER xdg-settings get default-web-browser)
+
+  if [[ $current_browser != $1 ]]; then
+    return
+  fi
+
+  if cuore-cmd-present chromium; then
+    env -u BROWSER xdg-settings set default-web-browser chromium.desktop || true
+  fi
+}
+
+case $1 in
+chrome)
+  echo "Removing Chrome..."
+  set_fallback_default_browser google-chrome.desktop
+  cuore-pkg-drop google-chrome
+  rm -f ~/.config/chrome-flags.conf
+  sudo rm -f /etc/opt/chrome/policies/managed/color.json
+  ;;
+brave)
+  echo "Removing Brave..."
+  set_fallback_default_browser brave-browser.desktop
+  cuore-pkg-drop brave-bin
+  rm -f ~/.config/brave-flags.conf
+
+  if cuore-pkg-missing brave-origin-bin; then
+    sudo rm -rf /etc/brave
+  fi
+  ;;
+brave-origin)
+  echo "Removing Brave Origin..."
+  set_fallback_default_browser brave-origin.desktop
+  cuore-pkg-drop brave-origin-bin
+  rm -f ~/.config/brave-origin-flags.conf
+
+  if cuore-pkg-missing brave-bin; then
+    sudo rm -rf /etc/brave
+  fi
+  ;;
+firefox)
+  echo "Removing Firefox..."
+  set_fallback_default_browser firefox.desktop
+  cuore-pkg-drop firefox
+  ;;
+zen)
+  echo "Removing Zen..."
+  set_fallback_default_browser zen.desktop
+  cuore-pkg-drop zen-browser-bin
+  ;;
+*)
+  echo "Usage: cuore-remove-browser <chrome|brave|brave-origin|firefox|zen>"
+  exit 1
+  ;;
+esac

@@ -1,0 +1,818 @@
+#!/bin/bash
+
+# cuore:summary=Choose the extras on this computer: tick what you want, review the changes, confirm
+# cuore:args=[--list] [--dry-run] [--choose=id,...] [--remove=id,...] [--yes] [--from FILE] [--pick-only FILE [--fresh] [--installed=id,...]]
+# cuore:examples=cuore choose | cuore choose --list | cuore choose --choose=firefox,zed --yes
+
+# The chooser (D91). Every extra in the catalog starts unticked unless it is
+# installed; nothing is installed or removed until the user confirms the review
+# (or passes --yes). What is installed is read from the system, not from the
+# choices file, so extras added from the Install menu show up ticked too. The
+# catalog is reviewed like code: its commands run as written.
+
+set -uo pipefail
+
+# Translatable text (D153): _ looks a message up in the cuore catalog for the
+# current language, _f does the same for a printf format and fills it in. Without
+# gettext, or without a translation, the English is used as it is.
+export TEXTDOMAIN=cuore
+export TEXTDOMAINDIR=${CUORE_LOCALE_DIR:-/usr/share/locale}
+_() {
+  if cuore-cmd-present gettext; then gettext -- "$1"; else printf '%s' "$1"; fi
+}
+_f() {
+  local format
+  format=$(_ "$1")
+  shift
+  # The format is the message itself, translated.
+  # shellcheck disable=SC2059
+  printf "$format" "$@"
+}
+
+CATALOG=${CUORE_CATALOG:-${CUORE_PATH:-/usr/share/cuore}/default/cuore/catalog.tsv}
+CHOICES=${CUORE_CHOICES:-$HOME/.config/cuore/choices}
+
+GROUP_ORDER=(browsers editors terminals apps video webapps ai dev terminal-tools games hardware)
+declare -A GROUP_TITLE=(
+  [browsers]="$(_ "Browsers")" [editors]="$(_ "Editors")" [terminals]="$(_ "Terminals")" [apps]="$(_ "Apps")"
+  [video]="$(_ "Video")" [webapps]="$(_ "Web apps")" [ai]="$(_ "AI tools")" [dev]="$(_ "Developer tools")"
+  ["terminal-tools"]="$(_ "Terminal tools")" [games]="$(_ "Games")" [hardware]="$(_ "Hardware fixes")"
+)
+# Browsers that web apps can open in (cuore-launch-webapp).
+CHROMIUM_BROWSERS=(chromium brave brave-origin chrome)
+# The names cuore-default-browser takes for each browser in the catalog.
+declare -A BROWSER_NAME=(
+  [chromium]=chromium [firefox]=firefox [brave]=brave ["brave-origin"]=brave-origin [chrome]=chrome [zen]=zen
+)
+# Where each AI tool reads skills, as upstream laid them out (D78, D98).
+declare -A SKILLS_DIR=(
+  [claude]=.claude/skills [pi]=.pi/agent/skills [omp]=.pi/agent/skills
+  [hermes]=.hermes/skills
+  [opencode]=.agents/skills [crush]=.agents/skills [gemini]=.agents/skills ["cursor-agent"]=.agents/skills
+)
+# Mail apps in the catalog, and the desktop entry that handles mail links.
+declare -A MAIL_DESKTOP=([thunderbird]=org.mozilla.Thunderbird.desktop)
+# The name cuore-default-editor takes for each editor in the catalog.
+declare -A EDITOR_NAME=(
+  [neovim]=nvim [helix]=helix [vim]=vim [emacs]=emacs [zed]=zed [cursor]=cursor [sublime]=sublime_text
+)
+
+# Set by --pick-only: the file the installer reads, instead of installing.
+PICK_ONLY=""
+# Set by --fresh: picking for a system that isn't installed yet (the ISO's
+# installer runs on the live system), so nothing here counts as installed
+# except what --installed names (D120).
+FRESH=false
+PRESENT=""
+
+# pacman refuses to install while a repository's package list is missing, and
+# a stale list names package versions the mirrors no longer keep. Before
+# installing packages with lists missing or older than a day, Cuore updates the
+# whole system first (with its snapshot), never a partial upgrade (D123).
+PACMAN_CONF=${CUORE_PACMAN_CONF:-/etc/pacman.conf}
+SYNC_DIR=${CUORE_SYNC_DIR:-/var/lib/pacman/sync}
+LISTS_MAX_AGE=${CUORE_LISTS_MAX_AGE:-86400}
+
+say() { printf '%s\n' "$*"; }
+die() {
+  printf 'cuore choose: %s\n' "$*" >&2
+  exit "${2:-1}"
+}
+
+usage() {
+  cat <<'USAGE'
+Usage: cuore choose [--list] [--dry-run] [--choose=id,...] [--remove=id,...] [--yes]
+
+With no options, shows every extra Cuore offers, grouped, with what's installed
+ticked. Tick or untick, review the changes, and confirm.
+
+  --list            List every extra, whether it's installed, and where it comes from
+  --choose=a,b      Tick these (add them to what's installed)
+  --remove=a,b      Untick these (remove them)
+  --dry-run         Show the review and change nothing
+  --yes             Apply without asking (the review is still shown)
+  --from FILE       Tick the extras listed in FILE (one id per line, and
+                    "editor ID" for the default editor)
+  --pick-only FILE  Choose without installing anything: write the choices to
+                    FILE for the installer (install.sh --choices)
+  --fresh           With --pick-only: start with nothing installed, for a
+                    system that doesn't exist yet
+  --installed=a,b   With --fresh: show these as already installed
+USAGE
+}
+
+# --- The catalog ----------------------------------------------------------------
+
+IDS=()
+declare -A GROUP=() NAME=() DESC=() MAKER=() SOURCE=() LICENCE=() WHAT=() INSTALL=() REMOVE=() CHECK=() NEEDS=() KEYS=()
+
+load_catalog() {
+  [[ -r $CATALOG ]] || die "$(_f "can't read the catalog: %s" "$CATALOG")"
+  local id group name desc maker source licence what install remove check needs keys when
+  while IFS=$'\t' read -r id group name desc maker source licence what install remove check needs keys when; do
+    [[ -z $id || $id == \#* ]] && continue
+    # Extras for particular hardware are offered only on that hardware.
+    if [[ $when != - ]] && ! bash -c "$when" >/dev/null 2>&1; then
+      continue
+    fi
+    IDS+=("$id")
+    GROUP[$id]=$group NAME[$id]=$name DESC[$id]=$desc MAKER[$id]=$maker SOURCE[$id]=$source
+    LICENCE[$id]=$licence WHAT[$id]=$what INSTALL[$id]=$install REMOVE[$id]=$remove
+    CHECK[$id]=$check NEEDS[$id]=$needs KEYS[$id]=$keys
+  done <"$CATALOG"
+}
+
+known() { [[ -n ${NAME[$1]:-} ]]; }
+
+source_label() {
+  case ${SOURCE[$1]} in
+  arch) say "Arch" ;; # untranslated: a name
+  aur) say "$(_ "AUR, built on this computer")" ;;
+  cuore) say "Cuore" ;; # untranslated: a name
+  web) say "$(_ "web app")" ;;
+  mise) say "mise" ;;
+  esac
+}
+
+# --- What is installed ----------------------------------------------------------
+
+declare -A PACKAGES=()
+load_packages() {
+  local package
+  while IFS= read -r package; do
+    [[ -n $package ]] && PACKAGES[$package]=1
+  done < <(pacman -Qq 2>/dev/null)
+}
+
+mise_command() { say "${WHAT[$1]##* }"; }
+mise_package() { say "${WHAT[$1]% *}"; }
+
+is_installed() {
+  local id=$1 package
+  if [[ ${CHECK[$id]} != - ]]; then
+    bash -c "${CHECK[$id]}" >/dev/null 2>&1
+    return
+  fi
+  case ${SOURCE[$id]} in
+  arch | aur | cuore)
+    for package in ${WHAT[$id]}; do
+      [[ -n ${PACKAGES[$package]:-} ]] || return 1
+    done
+    ;;
+  web) [[ -f $HOME/.local/share/applications/${NAME[$id]}.desktop ]] ;;
+  mise)
+    local command
+    command=$(mise_command "$id")
+    [[ -x $HOME/.local/bin/$command ]] || cuore-cmd-present "$command"
+    ;;
+  *) return 1 ;;
+  esac
+}
+
+declare -A CURRENT=() WANT=()
+load_state() {
+  local id
+  [[ $FRESH == true ]] || load_packages
+  for id in "${IDS[@]}"; do
+    if [[ $FRESH == true ]]; then
+      if [[ ,$PRESENT, == *",$id,"* ]]; then
+        CURRENT[$id]=1 WANT[$id]=1
+      else
+        CURRENT[$id]=0 WANT[$id]=0
+      fi
+    elif is_installed "$id"; then
+      CURRENT[$id]=1 WANT[$id]=1
+    else
+      CURRENT[$id]=0 WANT[$id]=0
+    fi
+  done
+}
+
+# --- Installing and removing ----------------------------------------------------
+
+install_command() {
+  local id=$1
+  if [[ ${INSTALL[$id]} != - ]]; then
+    say "${INSTALL[$id]}"
+    return
+  fi
+  case ${SOURCE[$id]} in
+  arch | cuore) say "cuore-pkg-add ${WHAT[$id]}" ;;
+  aur) say "cuore-pkg-aur-add ${WHAT[$id]}" ;;
+  web) printf 'cuore-webapp-install %q %q ""\n' "${NAME[$id]}" "${WHAT[$id]}" ;;
+  mise) printf 'cuore-pkg-add mise && cuore-mise-install %q %q\n' "$(mise_package "$id")" "$(mise_command "$id")" ;;
+  esac
+}
+
+remove_command() {
+  local id=$1
+  if [[ ${REMOVE[$id]} != - ]]; then
+    say "${REMOVE[$id]}"
+    return
+  fi
+  case ${SOURCE[$id]} in
+  arch | aur | cuore) say "cuore-pkg-drop ${WHAT[$id]}" ;;
+  web) printf 'cuore-webapp-remove %q\n' "${NAME[$id]}" ;;
+  mise) printf 'cuore-choose --remove-launcher %q\n' "$(mise_command "$id")" ;;
+  esac
+}
+
+# Deletes a launcher only when it is exactly the wrapper cuore-mise-install
+# writes: a regular file whose commands are its mise use and exec lines. A
+# user's own command, or a link, at the same path is left alone (SECURITY.md).
+remove_launcher() {
+  local command=$1 path
+  path="$HOME/.local/bin/$command"
+  [[ -e $path ]] || return 0
+  if [[ -f $path && ! -L $path ]] &&
+    grep -qE '^mise use -g --quiet .+ \|\| exit 1$' "$path" &&
+    grep -qE '^exec mise x .+ -- .+ "\$@"$' "$path" &&
+    [[ $(grep -cvE '^(#!/bin/bash|export MISE_MINIMUM_RELEASE_AGE=0|mise use -g --quiet .+ \|\| exit 1|exec mise x .+ -- .+ "\$@")$' "$path") == 0 ]]; then
+    rm -f "$path"
+  else
+    say "$(_f "Left %s alone: it isn't the launcher Cuore made." "$path")"
+  fi
+}
+
+# --- The plan -------------------------------------------------------------------
+
+TO_INSTALL=()
+TO_REMOVE=()
+make_plan() {
+  local id
+  TO_INSTALL=() TO_REMOVE=()
+  for id in "${IDS[@]}"; do
+    if ((WANT[$id] && ! CURRENT[$id])); then
+      TO_INSTALL+=("$id")
+    elif ((! WANT[$id] && CURRENT[$id])); then
+      TO_REMOVE+=("$id")
+    fi
+  done
+}
+
+# Whether any repository in pacman.conf has a missing or stale package list.
+lists_stale() {
+  local repo db now
+  now=$(date +%s)
+  while IFS= read -r repo; do
+    [[ -z $repo || $repo == options ]] && continue
+    db=$SYNC_DIR/$repo.db
+    [[ -f $db ]] || return 0
+    ((now - $(stat -c %Y "$db") > LISTS_MAX_AGE)) && return 0
+  done < <(sed -n 's/^[[:space:]]*\[\([^]]*\)\][[:space:]]*$/\1/p' "$PACMAN_CONF" 2>/dev/null)
+  return 1
+}
+
+# Whether installing the plan downloads packages through pacman.
+plan_needs_packages() {
+  local id
+  for id in "${TO_INSTALL[@]}"; do
+    case ${SOURCE[$id]} in arch | aur | cuore | mise) return 0 ;; esac
+  done
+  return 1
+}
+
+# Whether the plan waits on a full update. Decided where it is used: the
+# interactive review is printed in a subshell, so nothing set there survives.
+update_first() {
+  [[ -z $PICK_ONLY && ${CUORE_INSTALLING:-} != 1 ]] && plan_needs_packages && lists_stale
+}
+
+# Each extra that is wanted but needs something that isn't, as one line each.
+unmet_needs() {
+  local id need browser met
+  for id in "${IDS[@]}"; do
+    ((WANT[$id])) || continue
+    [[ ${NEEDS[$id]} == - ]] && continue
+    for need in ${NEEDS[$id]}; do
+      if [[ $need == chromium-browser ]]; then
+        met=0
+        for browser in "${CHROMIUM_BROWSERS[@]}"; do
+          known "$browser" && ((WANT[$browser])) && met=1
+        done
+        ((met)) || say "$(_f "%s needs a Chromium-based browser (Chromium, Brave or Google Chrome), and none is chosen" "${NAME[$id]}")"
+      elif known "$need" && ((! WANT[$need])); then
+        say "$(_f "%s needs %s, which isn't chosen" "${NAME[$id]}" "${NAME[$need]}")"
+      fi
+    done
+  done
+}
+
+# A default app after the changes (D89, D98): the current one if it is still
+# wanted, otherwise the one wanted app of its group, or the user's pick when
+# there are several. Prints an id, or nothing to leave the default as it is.
+choose_default() { # group interactive question current-name names-map
+  local group=$1 interactive=$2 question=$3 current=$4 id choice wanted=() labels=()
+  local -n names=$5
+  for id in "${IDS[@]}"; do
+    [[ ${GROUP[$id]} == "$group" ]] && ((WANT[$id])) && wanted+=("$id")
+  done
+  for id in "${wanted[@]}"; do
+    [[ -n $current && ${names[$id]:-} == "$current" ]] && return 0
+  done
+  if ((${#wanted[@]} == 1)); then
+    say "${wanted[0]}"
+  elif ((${#wanted[@]} > 1)) && [[ $interactive == true ]]; then
+    for id in "${wanted[@]}"; do labels+=("${NAME[$id]}"); done
+    screen "$question" "$(widest "${labels[@]}")" "${#labels[@]}"
+    choice=$(gum choose "${labels[@]}") || return 0
+    for id in "${wanted[@]}"; do
+      [[ ${NAME[$id]} == "$choice" ]] && say "$id"
+    done
+  fi
+  return 0
+}
+
+NEW_EDITOR=""
+NEW_BROWSER=""
+pick_defaults() {
+  local interactive=$1 current
+  current=$(cuore-default-editor 2>/dev/null || true)
+  NEW_EDITOR=$(choose_default editors "$interactive" "$(_ "Which editor should open files by default?")" \
+    "${current/zeditor/zed}" EDITOR_NAME)
+  current=$(cuore-default-browser 2>/dev/null || true)
+  NEW_BROWSER=$(choose_default browsers "$interactive" "$(_ "Which browser should open links by default?")" \
+    "$current" BROWSER_NAME)
+}
+
+# Links Cuore's agent skills where an AI tool reads them, without replacing
+# anything of the user's at those paths.
+link_skills() {
+  local dir=${SKILLS_DIR[$1]:-} source skill target
+  [[ -n $dir ]] || return 0
+  source="${CUORE_PATH:-/usr/share/cuore}/default/agents/skills"
+  mkdir -p "$HOME/$dir"
+  for skill in "$source"/*/; do
+    [[ -d $skill ]] || continue
+    skill=${skill%/}
+    target="$HOME/$dir/${skill##*/}"
+    [[ -e $target && ! -L $target ]] && continue
+    ln -sfn "$skill" "$target"
+  done
+}
+
+# Removes the links to Cuore's skills once no installed tool reads that folder.
+unlink_skills() {
+  local dir=${SKILLS_DIR[$1]:-} source other link
+  [[ -n $dir ]] || return 0
+  for other in "${!SKILLS_DIR[@]}"; do
+    [[ $other != "$1" && ${SKILLS_DIR[$other]} == "$dir" ]] && known "$other" && ((CURRENT[$other])) && return 0
+  done
+  source="${CUORE_PATH:-/usr/share/cuore}/default/agents/skills"
+  for link in "$HOME/$dir"/*; do
+    [[ -L $link && $(readlink "$link") == "$source"/* ]] && rm -f "$link"
+  done
+  return 0
+}
+
+# A mail app handles mail links when nothing else does yet.
+claim_mail() {
+  local desktop=${MAIL_DESKTOP[$1]:-}
+  [[ -n $desktop ]] || return 0
+  [[ -z $(xdg-mime query default x-scheme-handler/mailto 2>/dev/null) ]] || return 0
+  xdg-mime default "$desktop" x-scheme-handler/mailto 2>/dev/null || true
+}
+
+print_review() {
+  local id note needs
+  make_plan
+  if ((${#TO_INSTALL[@]} == 0 && ${#TO_REMOVE[@]} == 0)); then
+    say "$(_ "Nothing to change.")"
+    return 1
+  fi
+  if ((${#TO_INSTALL[@]})); then
+    say "$(_f "Install (%s):" "${#TO_INSTALL[@]}")"
+    for id in "${TO_INSTALL[@]}"; do
+      note=$(source_label "$id")
+      [[ ${LICENCE[$id]} == closed ]] && note+=", $(_ "closed source")"
+      [[ ${KEYS[$id]} != - ]] && note+=", ${KEYS[$id]}"
+      printf '  + %-24s %s\n' "${NAME[$id]}" "$note"
+    done
+  fi
+  if ((${#TO_REMOVE[@]})); then
+    say "$(_f "Remove (%s):" "${#TO_REMOVE[@]}")"
+    for id in "${TO_REMOVE[@]}"; do
+      printf '  - %-24s %s\n' "${NAME[$id]}" "$(source_label "$id")"
+    done
+  fi
+  [[ -n $NEW_EDITOR ]] && say "$(_f "Default editor: %s" "${NAME[$NEW_EDITOR]}")"
+  [[ -n $NEW_BROWSER ]] && say "$(_f "Default browser: %s" "${NAME[$NEW_BROWSER]}")"
+  for id in "${TO_INSTALL[@]}"; do
+    [[ -n ${MAIL_DESKTOP[$id]:-} ]] && say "$(_f "Mail links open in %s, unless another app already handles them." "${NAME[$id]}")"
+    # The ~ is shown to the reader, not expanded.
+    # shellcheck disable=SC2088
+    [[ -n ${SKILLS_DIR[$id]:-} ]] && say "$(_f "%s gets Cuore's agent skills in %s." "${NAME[$id]}" "~/${SKILLS_DIR[$id]}")"
+  done
+  needs=$(unmet_needs)
+  if [[ -n $needs ]]; then
+    say "$(_ "Needs:")"
+    while IFS= read -r note; do say "  ! $note"; done <<<"$needs"
+  fi
+  # The installers download the package lists themselves.
+  if update_first; then
+    say "$(_ "Cuore updates the system first, with a snapshot: its package lists are missing or more than a day old.")"
+  fi
+  if [[ -n $PICK_ONLY ]]; then
+    say "$(_ "These are installed during installation, after your account is set up.")"
+  elif [[ ${CUORE_INSTALLING:-} != 1 ]]; then
+    say "$(_ "Installing and removing packages uses sudo: it asks for your password.")"
+  fi
+  return 0
+}
+
+# --- Applying -------------------------------------------------------------------
+
+save_choices() {
+  local id tmp
+  mkdir -p "$(dirname "$CHOICES")"
+  tmp=$(mktemp "$CHOICES.XXXXXX")
+  {
+    # untranslated: the choices file is read by people and programs alike, in English.
+    say "# The extras on this computer, written by cuore choose. One id per line." # untranslated: file
+    say "# Change them with cuore choose; see every id with cuore choose --list."  # untranslated: file
+    for id in "${IDS[@]}"; do
+      ((CURRENT[$id])) && say "$id"
+    done
+  } >"$tmp"
+  mv -f "$tmp" "$CHOICES"
+}
+
+apply() {
+  local id failed=()
+  make_plan
+  if update_first; then
+    say "==> $(_ "Updating the system first")"
+    if ! cuore-update -y; then
+      say ""
+      say "$(_ "The update didn't finish, so nothing was installed or removed. Run Update > System, then try again.")"
+      return 1
+    fi
+  fi
+  # Each change is checked against the system afterwards, not taken from the
+  # command's exit status: some installers report success when pacman failed.
+  for id in "${TO_REMOVE[@]}"; do
+    say "==> $(_f "Removing %s" "${NAME[$id]}")"
+    bash -c "$(remove_command "$id")"
+    PACKAGES=() && load_packages
+    if is_installed "$id"; then failed+=("${NAME[$id]}"); else CURRENT[$id]=0 && unlink_skills "$id"; fi
+  done
+  for id in "${TO_INSTALL[@]}"; do
+    say "==> $(_f "Installing %s" "${NAME[$id]}")"
+    bash -c "$(install_command "$id")"
+    PACKAGES=() && load_packages
+    if is_installed "$id"; then
+      CURRENT[$id]=1
+      link_skills "$id"
+      claim_mail "$id"
+    else
+      failed+=("${NAME[$id]}")
+    fi
+  done
+  if [[ -n $NEW_EDITOR ]] && ((CURRENT[$NEW_EDITOR])); then
+    cuore-default-editor "${EDITOR_NAME[$NEW_EDITOR]}" >/dev/null 2>&1 || true
+  fi
+  if [[ -n $NEW_BROWSER ]] && ((CURRENT[$NEW_BROWSER])); then
+    cuore-default-browser "${BROWSER_NAME[$NEW_BROWSER]}" >/dev/null 2>&1 || true
+  fi
+  save_choices
+  # Cuore's own launchers follow what is installed too (D100).
+  if cuore-cmd-present cuore-refresh-applications; then cuore-refresh-applications >/dev/null 2>&1 || true; fi
+  # App shortcuts follow what is installed (D93); a running desktop picks them up.
+  if cuore-cmd-present hyprctl; then hyprctl reload >/dev/null 2>&1 || true; fi
+  if ((${#failed[@]})); then
+    say ""
+    say "$(_f "These didn't finish (see above): %s" "${failed[*]}")"
+    return 1
+  fi
+  say ""
+  say "$(_ "Done.")"
+}
+
+# Writes what is ticked, for the installer, and installs nothing.
+save_picks() {
+  local id
+  mkdir -p "$(dirname "$PICK_ONLY")"
+  {
+    say "# Extras chosen for installation, written by cuore choose --pick-only." # untranslated: file
+    for id in "${IDS[@]}"; do
+      ((WANT[$id])) && say "$id"
+    done
+    [[ -n $NEW_EDITOR ]] && say "editor $NEW_EDITOR"
+    [[ -n $NEW_BROWSER ]] && say "browser $NEW_BROWSER"
+  } >"$PICK_ONLY"
+  say "$(_ "Saved your choices.")"
+}
+
+finish() {
+  if [[ -n $PICK_ONLY ]]; then
+    save_picks
+  else
+    apply
+  fi
+}
+
+# Ticks what a choices file lists; "editor ID" names the default editor.
+FROM_EDITOR=""
+FROM_BROWSER=""
+tick_file() {
+  local file=$1 first second
+  [[ -r $file ]] || die "$(_f "can't read %s" "$file")" 2
+  while read -r first second; do
+    [[ -z $first || $first == \#* ]] && continue
+    if [[ $first == editor ]]; then
+      FROM_EDITOR=$second
+    elif [[ $first == browser ]]; then
+      FROM_BROWSER=$second
+    else
+      tick_list "$first" 1
+    fi
+  done <"$file"
+}
+
+# --- The screens ----------------------------------------------------------------
+
+# Cuore's coral and cream (branding/logo.svg). In a terminal emulator they are
+# the nearest 256-colour codes. The installer's text console has 16 colours, so
+# there its red, white and black are set to Cuore's coral, cream and dark
+# background while the chooser runs, and put back afterwards (D101).
+CORAL=168
+CREAM=187
+DARK=235
+INDENT=""
+
+brand_gum() {
+  # The installer sets the same palette for all its screens (cuore-iso's
+  # CUORE_CONSOLE_PALETTE, D128); the chooser then uses it and leaves it be.
+  if [[ ${CUORE_CONSOLE_PALETTE:-} == cuore ]]; then
+    CORAL=1 CREAM=7 DARK=0
+  elif [[ ${TERM:-} == linux && -t 1 ]]; then
+    printf '\033]P1e5677a\033]P7e6ddcf\033]P01a1817'
+    trap "printf '\\033]R'" EXIT
+    CORAL=1 CREAM=7 DARK=0
+  fi
+  export GUM_CHOOSE_CURSOR_FOREGROUND=$CORAL GUM_CHOOSE_SELECTED_FOREGROUND=$CORAL
+  export GUM_CHOOSE_HEADER_FOREGROUND=$CREAM GUM_CHOOSE_ITEM_FOREGROUND=$CREAM
+  export GUM_CONFIRM_PROMPT_FOREGROUND=$CREAM GUM_CONFIRM_SELECTED_BACKGROUND=$CORAL
+  export GUM_CONFIRM_SELECTED_FOREGROUND=$DARK GUM_CONFIRM_UNSELECTED_BACKGROUND=$DARK
+  export GUM_CONFIRM_UNSELECTED_FOREGROUND=$CREAM
+  # gum labels a list "Choose:" unless told otherwise; each screen has its title.
+  export GUM_CHOOSE_HEADER=""
+}
+
+# One colour as an escape: a 256-colour code, or one of the console's 16.
+colour_code() {
+  if (($1 < 8)); then printf '\033[3%sm' "$1"; else printf '\033[38;5;%sm' "$1"; fi
+}
+
+# Clears the screen and draws Cuore's logo and a title, centred, then centres
+# what follows: sets INDENT for our own lines and gum's padding for its lists.
+# Only on a terminal, so scripted runs and tests get plain output.
+screen() { # title width height
+  local title=$1 width=$2 height=$3 rows cols logo lines=() line logo_width=0 top left i
+  [[ -t 1 ]] || return 0
+  read -r rows cols < <(stty size </dev/tty 2>/dev/null || echo "24 80")
+  logo="${CUORE_PATH:-/usr/share/cuore}/logo.txt"
+  ((cols < 70)) && logo="${CUORE_PATH:-/usr/share/cuore}/icon.txt"
+  [[ -r $logo ]] && mapfile -t lines <"$logo"
+  for line in "${lines[@]}"; do ((${#line} > logo_width)) && logo_width=${#line}; done
+  top=$(((rows - ${#lines[@]} - 3 - height) / 2))
+  ((top < 0)) && top=0
+  printf '\033[2J\033[H'
+  for ((i = 0; i < top; i++)); do printf '\n'; done
+  left=$(((cols - logo_width) / 2))
+  ((left < 0)) && left=0
+  # The heart in coral and the wordmark beside it in cream, as in the logo.
+  local coral cream
+  coral=$(colour_code "$CORAL")
+  cream=$(colour_code "$CREAM")
+  for line in "${lines[@]}"; do
+    printf '%*s%s%s%s%s\033[0m\n' "$left" "" "$coral" "${line:0:28}" "$cream" "${line:28}"
+  done
+  left=$(((cols - ${#title}) / 2))
+  ((left < 0)) && left=0
+  printf '\n%*s%s%s\033[0m\n\n' "$left" "" "$cream" "$title"
+  left=$(((cols - width) / 2))
+  ((left < 0)) && left=0
+  printf -v INDENT '%*s' "$left" ""
+  export GUM_CHOOSE_PADDING="0 $left" GUM_CONFIRM_PADDING="0 $left"
+}
+
+widest() { # lines...
+  local line width=0
+  for line in "$@"; do ((${#line} > width)) && width=${#line}; done
+  say "$((width + 4))"
+}
+
+# --- Choosing -------------------------------------------------------------------
+
+tick_list() { # flag value: id,id,...
+  local value=$1 setting=$2 id
+  IFS=',' read -r -a list <<<"$value"
+  for id in "${list[@]}"; do
+    [[ -z $id ]] && continue
+    if ! known "$id"; then
+      grep -qP "^\Q$id\E\t" "$CATALOG" && die "$(_f "%s isn't offered on this computer" "$id")" 2
+      die "$(_f "unknown extra: %s (see cuore choose --list)" "$id")" 2
+    fi
+    WANT[$id]=$setting
+  done
+}
+
+label_for() {
+  local id=$1 label
+  # Descriptions come from the catalog; tools/po-update puts them in the template.
+  label="${NAME[$id]}  ·  $(_ "${DESC[$id]}")  ·  ${MAKER[$id]}"
+  [[ ${SOURCE[$id]} == aur ]] && label+="  ·  AUR"
+  [[ ${LICENCE[$id]} == closed ]] && label+="  ·  $(_ "closed source")"
+  say "$label"
+}
+
+choose_group() {
+  local group=$1 id label picked labels=() selected=()
+  local -A by_label=()
+  for id in "${IDS[@]}"; do
+    [[ ${GROUP[$id]} == "$group" ]] || continue
+    label=$(label_for "$id")
+    labels+=("$label")
+    by_label[$label]=$id
+    ((WANT[$id])) && selected+=("$label")
+  done
+  local selected_arg=()
+  # Labels have no commas (the catalog test checks), so they join for --selected.
+  ((${#selected[@]})) && selected_arg=(--selected "$(
+    IFS=,
+    printf '%s' "${selected[*]}"
+  )")
+  local height=${#labels[@]}
+  ((height > 16)) && height=16
+  # Esc leaves the group as it was; say so, since nothing on screen does (D152).
+  screen "$(_f "%s: x ticks, enter keeps, esc drops changes" "${GROUP_TITLE[$group]}")" "$(widest "${labels[@]}")" "$height"
+  picked=$(gum choose --no-limit --height "$height" \
+    "${selected_arg[@]}" "${labels[@]}") || return 0
+  for id in "${IDS[@]}"; do
+    [[ ${GROUP[$id]} == "$group" ]] && WANT[$id]=0
+  done
+  while IFS= read -r label; do
+    [[ -n $label && -n ${by_label[$label]:-} ]] && WANT[${by_label[$label]}]=1
+  done <<<"$picked"
+}
+
+group_line() {
+  local group=$1 id total=0 ticked=0 names=()
+  for id in "${IDS[@]}"; do
+    [[ ${GROUP[$id]} == "$group" ]] || continue
+    total=$((total + 1))
+    ((WANT[$id])) && ticked=$((ticked + 1)) && names+=("${NAME[$id]}")
+  done
+  ((total)) || return 1
+  local line shown="" name more=0
+  line=$(printf '%-18s %2d of %-3d' "${GROUP_TITLE[$group]}" "$ticked" "$total")
+  # The ticked names, cut to a fixed width so a long list can't push the
+  # screen off centre (D103).
+  for name in "${names[@]}"; do
+    if ((${#shown} + ${#name} + 3 > 40)); then
+      more=$((more + 1))
+    else
+      shown+="${shown:+ · }$name"
+    fi
+  done
+  ((more)) && shown+=" +$more more"
+  ((ticked)) && line+="  $shown"
+  say "$line"
+}
+
+interactive() {
+  cuore-cmd-present gum || die "$(_ "gum is missing; use cuore choose --choose=... instead")"
+  brand_gum
+  local review quit lines=() group line picked
+  review=$(_ "Review changes")
+  quit=$(_ "Quit without changes")
+  # The group just left, so the cursor comes back to it rather than the top (D152).
+  local last_group="" cursor_arg=()
+  [[ -n $PICK_ONLY ]] && quit=$(_ "Skip: install no extras")
+  local -A by_line=()
+  while true; do
+    lines=() by_line=() cursor_arg=()
+    for group in "${GROUP_ORDER[@]}"; do
+      line=$(group_line "$group") || continue
+      lines+=("$line")
+      by_line[$line]=$group
+      [[ $group == "$last_group" ]] && cursor_arg=(--selected "$line")
+    done
+    screen "$(_ "Choose your extras: nothing is installed or removed until you confirm")" \
+      "$(widest "${lines[@]}")" $((${#lines[@]} + 2))
+    picked=$(gum choose --height 20 "${cursor_arg[@]}" "${lines[@]}" "$review" "$quit") || picked=$quit
+    case $picked in
+    "$quit")
+      if [[ -n $PICK_ONLY ]]; then say "$(_ "No extras chosen.")"; else say "$(_ "Nothing was changed.")"; fi
+      return 0
+      ;;
+    "$review")
+      pick_defaults true
+      local text
+      # The plan is made here, not only inside the captured review, whose
+      # subshell would keep it from apply.
+      make_plan
+      text=$(print_review) || continue
+      mapfile -t lines <<<"$text"
+      screen "$(_ "Review")" "$(widest "${lines[@]}")" $((${#lines[@]} + 3))
+      printf "${INDENT}%s\n" "${lines[@]}"
+      say ""
+      local question
+      question=$(_ "Apply these changes?")
+      [[ -n $PICK_ONLY ]] && question=$(_ "Install these with Cuore?")
+      if gum confirm --default=false "$question"; then
+        finish
+        return
+      fi
+      ;;
+    *) [[ -n ${by_line[$picked]:-} ]] && last_group=${by_line[$picked]} && choose_group "$last_group" ;;
+    esac
+  done
+}
+
+list() {
+  local id state
+  for group in "${GROUP_ORDER[@]}"; do
+    for id in "${IDS[@]}"; do
+      [[ ${GROUP[$id]} == "$group" ]] || continue
+      ((CURRENT[$id])) && state=installed || state=-
+      printf '%-18s %-10s %-16s %-26s %s\n' "$id" "$state" "$group" "${NAME[$id]}" "$(source_label "$id")"
+    done
+  done
+}
+
+main() {
+  local dry_run=false yes=false do_list=false choose="" remove="" flags=false from=""
+  while (($#)); do
+    case $1 in
+    --list) do_list=true ;;
+    --dry-run) dry_run=true ;;
+    --yes) yes=true ;;
+    --choose=*) choose=${1#--choose=} flags=true ;;
+    --remove=*) remove=${1#--remove=} flags=true ;;
+    --from)
+      from=${2:?--from needs a file}
+      flags=true
+      shift
+      ;;
+    --pick-only)
+      PICK_ONLY=${2:?--pick-only needs a file}
+      shift
+      ;;
+    --fresh) FRESH=true ;;
+    --installed=*) PRESENT=${1#--installed=} ;;
+    --remove-launcher)
+      remove_launcher "${2:?}"
+      return
+      ;;
+    -h | --help)
+      usage
+      return 0
+      ;;
+    *)
+      usage >&2
+      return 2
+      ;;
+    esac
+    shift
+  done
+
+  [[ $FRESH == false || -n $PICK_ONLY ]] || die "$(_ "--fresh only goes with --pick-only")" 2
+  # Picking changes nothing, so the installer may run it as root.
+  [[ -n $PICK_ONLY ]] || ((EUID != 0)) || die "$(_ "run cuore choose as yourself, not as root: it asks for sudo when it needs it")" 2
+
+  load_catalog
+  # What is on the system is ticked; when picking for the installer that is
+  # what the installer already put there (the terminal), plus earlier picks.
+  load_state
+  [[ -n $PICK_ONLY && -f $PICK_ONLY ]] && tick_file "$PICK_ONLY"
+
+  if [[ $do_list == true ]]; then
+    list
+    return 0
+  fi
+
+  if [[ $flags == false && $yes == false && $dry_run == false ]]; then
+    interactive
+    return
+  fi
+
+  [[ -n $from ]] && tick_file "$from"
+  tick_list "$choose" 1
+  tick_list "$remove" 0
+  pick_defaults false
+  [[ -n $FROM_EDITOR ]] && known "$FROM_EDITOR" && ((WANT[$FROM_EDITOR])) && NEW_EDITOR=$FROM_EDITOR
+  [[ -n $FROM_BROWSER ]] && known "$FROM_BROWSER" && ((WANT[$FROM_BROWSER])) && NEW_BROWSER=$FROM_BROWSER
+  print_review || return 0
+  [[ $dry_run == true ]] && return 0
+  if [[ $yes != true ]]; then
+    gum confirm --default=false "$(_ "Apply these changes?")" || {
+      say "$(_ "Nothing was changed.")"
+      return 0
+    }
+  fi
+  finish
+}
+
+main "$@"

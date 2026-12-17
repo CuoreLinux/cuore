@@ -1,0 +1,6 @@
+#!/bin/bash
+# cuore:summary=Launch emojis
+# cuore:group=menu
+# cuore:examples=cuore menu emoji
+
+cuore-shell shell toggle cuore.emojis

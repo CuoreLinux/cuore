@@ -1,0 +1,20 @@
+title = "gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Locally installed tools, git internals, release output and VM folders are not source; public keys and fingerprints are not secrets"
+paths = [
+  '''^\.tools/''',
+  '''^\.git/''',
+  '''^dist/''',
+  '''^release/''',
+  '''^test/vm/work/''',
+]
+regexes = [
+  # Chromium extension manifests pin their ID with an RSA public key.
+  '''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA''',
+  # Upstream's packaging key fingerprint, named in a test that forbids it.
+  '''^40DFB630FF42BCFFB047046CF0134EE680CAC571$''',
+]

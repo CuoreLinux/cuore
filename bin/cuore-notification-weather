@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Toggle the current weather panel
+
+cuore-shell shell toggle cuore.weather

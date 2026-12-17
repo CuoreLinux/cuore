@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Match the firewall to what is installed: open LocalSend's and Docker's rules only while they're there
+# cuore:requires-sudo=true
+
+# The same rules the installer applies (install/config/firewall.sh), rerun after
+# the chooser adds or removes LocalSend or Docker (D96). The script is
+# idempotent: it adds rules for installed apps and deletes them for the rest.
+echo "Updating the firewall for what is installed (uses sudo)..."
+sudo bash "${CUORE_PATH:-/usr/share/cuore}/install/config/firewall.sh"

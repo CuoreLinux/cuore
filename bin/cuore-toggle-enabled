@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Check if a toggle is enabled (flag file exists)
+# cuore:args=<flag-name>
+
+[[ -f "$HOME/.local/state/cuore/toggles/$1" ]]

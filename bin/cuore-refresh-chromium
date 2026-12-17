@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# cuore:summary=Refresh the ~/.config/chromium-flags.conf file from the Cuore defaults.
+
+# Refresh the Chromium configuration
+cuore-refresh-config chromium-flags.conf
+
+# Install/refresh the native messaging hosts used by the bundled extensions
+cuore-install-chromium-copy-url
+cuore-install-chromium-ytdlp
+

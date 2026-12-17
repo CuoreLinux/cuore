@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Cache background switcher thumbnails for the current theme
+
+theme_name=$(cat "$HOME/.local/state/cuore/current/theme.name" 2>/dev/null)
+
+cuore-menu-images \
+  --cache-only \
+  "$HOME/.local/state/cuore/current/theme/backgrounds" \
+  "$HOME/.config/cuore/backgrounds/$theme_name"

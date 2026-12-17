@@ -1,0 +1,3 @@
+# Names Cuore asks for that no repository it uses carries, each with the ticket
+# that will settle it. tools/package-names check and
+# test/shell.d/package-names-test.sh let these pass; nothing else may be missing.

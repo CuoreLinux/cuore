@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Toggle notification do-not-disturb mode
+
+state=$(cuore-shell notifications toggleDnd 2>/dev/null || echo "")
+cuore-shell -q cuore.indicators refresh

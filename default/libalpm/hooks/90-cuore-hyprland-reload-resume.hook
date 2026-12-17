@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cuore-settings
+Target = cuore-settings-dev
+
+[Action]
+Description = Reloading Hyprland after Cuore settings update...
+When = PostTransaction
+Depends = cuore
+Exec = /usr/bin/cuore-hyprland-reload-guard resume

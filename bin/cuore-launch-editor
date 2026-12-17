@@ -1,0 +1,43 @@
+#!/bin/bash
+
+# cuore:summary=Launch the default editor selected via Cuore defaults.
+# cuore:args=[--inline] <path>
+
+default_editor="$HOME/.local/state/cuore/defaults/editor"
+
+if [[ ${1:-} == "--inline" ]]; then
+  inline=true
+  shift
+else
+  inline=false
+fi
+
+editor=""
+[[ -f $default_editor ]] && read -r editor <"$default_editor"
+
+# Cuore picks no editor for you (D89). Without one there is nothing to open: a
+# terminal caller ($EDITOR) gets a plain message, and the keybinding offers the
+# choice, or the Install menu when no editor is installed yet.
+if [[ -z $editor ]] || cuore-cmd-missing "$editor"; then
+  if [[ $inline == "true" ]]; then
+    echo "No editor is chosen. Install one, then pick it with: cuore default editor <name>" >&2
+    exit 1
+  fi
+  for candidate in zeditor cursor sublime_text helix hx nvim vim emacs; do
+    cuore-cmd-present "$candidate" && exec cuore-menu summon setup.default.editor
+  done
+  exec cuore-menu summon install.editor
+fi
+
+case "${editor##*/}" in
+nvim | vim | nano | micro | hx | helix | fresh)
+  if [[ $inline == "true" ]]; then
+    exec "$editor" -- "$@"
+  else
+    exec cuore-launch-tui "$editor" -- "$@"
+  fi
+  ;;
+*)
+  exec setsid uwsm-app -- "$editor" -- "$@"
+  ;;
+esac

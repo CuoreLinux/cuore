@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# cuore:summary=ThinkPad T14s Gen 2a: an EQ that makes the built-in speakers sound fuller.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+if ! cuore-hw-thinkpad-t14s-gen2a; then
+  echo "This EQ is tuned for the ThinkPad T14s Gen 2a's speakers." >&2
+  exit 1
+fi
+
+# EasyEffects and the plugin sets its effects come from.
+cuore-pkg-add easyeffects calf lsp-plugins-lv2
+
+source="$CUORE_PATH/default/hardware/thinkpad-t14s-gen2a/easyeffects"
+mkdir -p "$HOME/.local/share/easyeffects"
+cp -r "$source/." "$HOME/.local/share/easyeffects/"
+
+install -Dm644 "$CUORE_PATH/default/systemd/user/cuore-speaker-eq.service" \
+  "$HOME/.config/systemd/user/cuore-speaker-eq.service"
+systemctl --user daemon-reload
+systemctl --user enable --now cuore-speaker-eq.service
+echo "Speaker EQ installed. It applies to the built-in speakers only."

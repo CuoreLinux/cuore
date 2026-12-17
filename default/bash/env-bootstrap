@@ -1,0 +1,41 @@
+# Single source of truth for CUORE_PATH + PATH adjustments. Sourced by:
+#   /etc/profile.d/cuore.sh                 (system login shells)
+#   /etc/skel/.bashrc                         (interactive shells)
+#   /usr/share/uwsm/env.d/10-cuore          (Hyprland session via uwsm)
+#   /usr/share/cuore/default/bash/envs      (bash rc chain; SSH/non-login)
+
+# /etc/cuore.conf is written by cuore-dev-link and reset by
+# cuore-dev-unlink. When absent, force the packaged default instead of
+# preserving a stale inherited value.
+if [ -f /etc/cuore.conf ]; then
+  . /etc/cuore.conf
+  : "${CUORE_PATH:=/usr/share/cuore}"
+else
+  CUORE_PATH=/usr/share/cuore
+fi
+export CUORE_PATH
+
+# Only prepend in dev-link mode. On a production install, the binaries are
+# already on PATH as /usr/bin/cuore-* via the cuore package — prepending
+# /usr/share/cuore/bin would just be noise.
+if [ "$CUORE_PATH" != /usr/share/cuore ]; then
+  case ":$PATH:" in
+    *":${CUORE_PATH%/}/bin:"*) ;;
+    *) PATH="${CUORE_PATH%/}/bin${PATH:+:$PATH}" ;;
+  esac
+fi
+
+# User-level tool paths, appended so system binaries keep precedence. This is
+# what lets login shells (ssh, bash -lc) and the uwsm session find mise-managed
+# tools without an interactive rc. Keep these directories in sync with the PAM
+# PATH line from install/config/ssh-command-path.sh, which covers SSH commands
+# that run no shell setup at all.
+case ":$PATH:" in
+  *":$HOME/.local/share/mise/shims:"*) ;;
+  *) PATH="${PATH:+$PATH:}$HOME/.local/share/mise/shims" ;;
+esac
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="${PATH:+$PATH:}$HOME/.local/bin" ;;
+esac
+export PATH

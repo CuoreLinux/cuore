@@ -1,0 +1,28 @@
+# Build output
+/dist/
+/release/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Pinned dev tools (make tools)
+/.tools/
+
+# Test VMs and ISOs (docs/testing.md)
+/test/vm/work/
+*.iso
+*.qcow2
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Secrets must never be committed. Signing keys live offline.
+*.key
+minisign.key
+.env
+.env.*

@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# cuore:summary=Toggle screensaver availability
+
+cuore-toggle screensaver-off
+
+if cuore-toggle-enabled screensaver-off; then
+  cuore-notification-send -g 󱄄 "Screensaver disabled"
+else
+  cuore-notification-send -g 󱄄 "Screensaver enabled"
+fi

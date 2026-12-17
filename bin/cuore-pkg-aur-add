@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# cuore:summary=Add the named packages to the system from the AUR if they're missing. Returns false if it couldn't be done.
+# cuore:args=<packages...>
+
+# AUR packages are built on this computer by yay, which comes from Cuore's own
+# repository with the tools it builds with, the first time an AUR extra is wanted.
+if cuore-pkg-missing "$@" && ! command -v yay >/dev/null; then
+  cuore-pkg-add base-devel yay || exit 1
+fi
+
+if cuore-pkg-missing "$@"; then
+  yay -S --noconfirm --needed -- "$@" || exit 1
+fi
+
+for pkg in "$@"; do
+  # Secondary check to handle states where pacman doesn't actually register an error
+  if ! pacman -Q -- "$pkg" &>/dev/null; then
+    echo -e "\033[31mError: Package '$pkg' did not install\033[0m" >&2
+    exit 1
+  fi
+done
+
+exit 0

@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# cuore:summary=Print the active Cuore package channel
+
+set -euo pipefail
+
+# Dev is a linked source checkout: CUORE_PATH points somewhere other than
+# the package-backed install at /usr/share/cuore. This takes precedence over
+# the package channels, since the checkout overrides whatever is installed.
+if [[ $CUORE_PATH != "/usr/share/cuore" ]]; then
+  echo dev
+  exit 0
+fi
+
+# Every channel publishes cuore and cuore-settings under those names,
+# so the channel is the [cuore] repository pacman is pointed at, which
+# cuore-version-channel reports as its first token.
+if pacman -Q cuore cuore-settings >/dev/null 2>&1; then
+  channel=$(cuore-version-channel 2>/dev/null | awk '{ print $1 }')
+  case "$channel" in
+    stable) echo stable ;;
+    rc) echo rc ;;
+    edge) echo edge ;;
+    *) echo unknown ;;
+  esac
+else
+  echo unknown
+fi

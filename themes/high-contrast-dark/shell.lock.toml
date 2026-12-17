@@ -1,0 +1,19 @@
+[lock]
+# High contrast (D143): background-alpha, placeholder changed from default/themed/shell.toml.tpl.
+# Lock screen password input. background/background-alpha control the
+# centered input field card; border/border-active/border-error cycle
+# through idle, typing/authenticating, and wrong-password states.
+# border-alpha applies to all three border states (they are mutually
+# exclusive in time).
+background       = "#000000"
+background-alpha = 1.0
+text             = "#ffffff"
+placeholder      = "#a6a6a6"
+text-error       = "#ff8080"
+border           = "hyprland.active-border"
+border-active    = "hyprland.active-border"
+border-error     = "#ff8080"
+border-alpha     = 1.0
+# selection is the text-selection tint inside the input field.
+selection        = "#ffd700"
+selection-alpha  = 0.45

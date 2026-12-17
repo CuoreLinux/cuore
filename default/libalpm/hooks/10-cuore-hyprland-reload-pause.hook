@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = cuore-settings
+Target = cuore-settings-dev
+
+[Action]
+Description = Pausing Hyprland config auto-reload for Cuore settings update...
+When = PreTransaction
+Depends = cuore
+Exec = /usr/bin/cuore-hyprland-reload-guard pause

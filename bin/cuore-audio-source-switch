@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# cuore:summary=Cycle to the next media source and transfer playback when the current source is playing
+# cuore:args=[next|previous]
+# cuore:examples=cuore audio source switch | cuore-audio-source-switch previous
+
+direction="${1:-next}"
+
+case "$direction" in
+  next)
+    cuore-shell media sourceSwitch
+    ;;
+  previous)
+    cuore-shell media sourceSwitchPrevious
+    ;;
+  *)
+    echo "Usage: cuore-audio-source-switch [next|previous]" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.emojis",
+  "name": "Emojis",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Search, copy, and type emojis",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Emojis.qml"
+  }
+}

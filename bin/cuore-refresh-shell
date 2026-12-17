@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# cuore:summary=Reset shell.json to Cuore defaults
+# cuore:examples=cuore refresh shell
+
+set -euo pipefail
+
+cuore-refresh-config cuore/shell.json
+cuore-bar defaults
+
+cuore-restart-shell

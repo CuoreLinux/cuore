@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.arrange",
+  "name": "Arrange Screens",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Drag the connected screens to where they stand on the desk",
+  "kinds": [
+    "panel"
+  ],
+  "entryPoints": {
+    "panel": "Panel.qml"
+  }
+}

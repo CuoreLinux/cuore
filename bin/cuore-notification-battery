@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Show the current battery status notification
+
+cuore-notification-send -g 󰁹 -u low "$(cuore-battery-status)"

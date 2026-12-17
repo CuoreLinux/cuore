@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Detect ASUS Zenbook UX5406AA series laptops on Intel Panther Lake.
+
+cuore-hw-match "ux5406aa" && cuore-hw-intel-ptl

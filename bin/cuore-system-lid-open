@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# cuore:summary=Reconcile displays and wake the screen when the laptop lid opens
+# cuore:group=system
+# cuore:hidden=true
+
+# Hyprland can replay a switch binding while the lid is still closed, and the
+# lock service calls this after a sleep whatever woke the computer: a closed
+# lid must never light the panel. When open and locked, wake through the lock
+# service (which runs cuore-system-wake and re-arms the blank timer); fall back
+# to cuore-system-wake when unlocked or if the shell cannot answer. Both wake
+# paths reconcile clamshell state.
+if cuore-hw-laptop-closed; then
+  cuore-hyprland-monitor-clamshell
+elif ! wake_reply=$(cuore-shell lock wake 2>/dev/null) || [[ $wake_reply != "ok" ]]; then
+  cuore-system-wake >/dev/null 2>&1 || true
+fi

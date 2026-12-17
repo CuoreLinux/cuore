@@ -1,0 +1,7 @@
+# The upstream version this fork is based on (see docs/upstream.md).
+repository=https://github.com/omacom/omarchy.git
+tag=v4.0.4
+commit=c668141e9c42b13c80c9ca4ea108e11708c5e8a5
+# The last upstream commit fully reviewed for fixes (docs/upstream.md). Picks made
+# since are listed in DECISIONS.md.
+reviewed=3af221e36108509c1dc6834e8e1c2b2e91c23b55

@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# cuore:summary=Give the session the login shell the account has now
+# cuore:hidden=true
+
+# After `chsh`, logging out and in again within a few seconds kept the old
+# shell in new terminals: the systemd user manager outlives a short gap
+# between sessions, and hands its old SHELL to the new session and to every app
+# started from it. The session manager never passes SHELL on, so it is set here,
+# from the account, each time a session starts.
+
+set -euo pipefail
+
+shell=$(getent passwd "$(id -un)" | cut -d: -f7)
+
+# An account without a usable shell: leave the session as it is.
+[[ -n $shell && -x $shell ]] || exit 0
+
+current=$(systemctl --user show-environment | sed -n 's/^SHELL=//p')
+[[ $current == "$shell" ]] && exit 0
+
+systemctl --user set-environment "SHELL=$shell"
+dbus-update-activation-environment "SHELL=$shell" || true

@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Launch a terminal in the active terminal's current directory
+# cuore:args=[command...]
+
+exec setsid uwsm-app -- xdg-terminal-exec --dir="$(cuore-cmd-terminal-cwd)" "$@"

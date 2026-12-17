@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# cuore:summary=Edit, set, or reset About branding
+# cuore:group=branding
+# cuore:name=about
+# cuore:args=<image|text|reset>
+# cuore:examples=cuore branding about image | cuore branding about text | cuore branding about reset
+
+set -euo pipefail
+
+case "${1:-}" in
+image)
+  image=$(cuore-file-select --title "Pick PNG or SVG for About" --extensions "png svg")
+  if cuore-transcode-ascii "$image" ~/.config/cuore/branding/about.txt --width 54 --height 26; then
+    cuore-launch-about >/dev/null 2>&1
+  fi
+  ;;
+text)
+  cuore-launch-editor ~/.config/cuore/branding/about.txt >/dev/null 2>&1 && cuore-launch-about >/dev/null 2>&1
+  ;;
+reset)
+  cp "$CUORE_PATH/icon.txt" ~/.config/cuore/branding/about.txt && cuore-launch-about >/dev/null 2>&1
+  ;;
+*)
+  echo "Usage: cuore-branding-about <image|text|reset>" >&2
+  exit 1
+  ;;
+esac

@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# cuore:summary=Install and start the Dropbox service. Must then be authenticated via the web.
+
+echo "Installing all dependencies..."
+cuore-pkg-add libappindicator python-gpgme && cuore-pkg-aur-add dropbox dropbox-cli nautilus-dropbox || exit 1
+
+echo "Adding Dropbox to the bar..."
+cuore-plugin-enable cuore.dropbox
+
+echo "Starting Dropbox..."
+uwsm-app -- dropbox-cli start &>/dev/null &
+echo "See Dropbox icon behind  hover tray in top right and right-click for setup."

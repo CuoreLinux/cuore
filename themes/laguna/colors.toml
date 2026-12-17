@@ -1,0 +1,32 @@
+# Laguna, converted from its base16 palette by tools/theme-from-base16.
+mode = "dark"
+
+accent = "#5fc0b0"
+selection = "#2a3e3a"
+muted = "#5a706b"
+
+background = "#14211f"
+dark_background = "#0f1917"
+darker_background = "#0b1211"
+lighter_background = "#1c2c29"
+
+foreground = "#dce6e1"
+dark_foreground = "#93a8a2"
+light_foreground = "#ebf1ee"
+bright_foreground = "#f6f9f7"
+
+red = "#e07b74"
+yellow = "#d9c27a"
+orange = "#e0a06a"
+green = "#8fc49a"
+cyan = "#5fc0b0"
+blue = "#7aa9d6"
+magenta = "#b99ad6"
+brown = "#a88b6a"
+
+bright_red = "#e89c97"
+bright_yellow = "#e3d19b"
+bright_green = "#abd3b3"
+bright_cyan = "#87d0c4"
+bright_blue = "#9bbfe0"
+bright_magenta = "#cbb3e0"

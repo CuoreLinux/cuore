@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# cuore:summary=Clear the internal-monitor-disable toggle if no external display is connected.
+
+TOGGLE="$HOME/.local/state/cuore/toggles/hypr/internal-monitor-disable.lua"
+
+if [[ -f $TOGGLE ]] && ! cuore-hw-external-monitors; then
+  rm -f "$TOGGLE"
+fi

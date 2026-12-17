@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# cuore:summary=Stream voxtype --follow status as bar-friendly JSON
+
+# Voxtype is a choice (D75): without it the bar shows no dictation icon (D105).
+if cuore-cmd-missing voxtype; then
+  echo '{"alt": "", "class": "absent", "tooltip": ""}'
+  exit 0
+fi
+
+# Keep the status follower as the direct child of the bar. Quickshell
+# clean up their direct child when they restart; a shell pipeline/coproc would
+# leave `voxtype status --follow` orphaned under the user systemd instance.
+exec setpriv --pdeathsig TERM voxtype status --follow --extended --format json

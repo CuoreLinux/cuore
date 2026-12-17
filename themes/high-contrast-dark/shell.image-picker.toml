@@ -1,0 +1,13 @@
+[image-picker]
+# High contrast (D143): scrim-alpha, unselected-border-alpha changed from default/themed/shell.toml.tpl.
+# Carousel-style picker. The picker has no card surface, so `scrim` is
+# the full-screen wash. Per-slice dim overlays and text outlines on top
+# of the scrim track the foundational background color directly.
+# unselected-border-alpha softens carousel slices that aren't selected.
+scrim                   = "#000000"
+scrim-alpha             = 0.85
+text                    = "#ffffff"
+selected-border         = "#ffd700"
+selected-border-alpha   = 1.0
+unselected-border       = "#ffffff"
+unselected-border-alpha = 1.0

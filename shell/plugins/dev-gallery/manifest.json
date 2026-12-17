@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.dev-gallery",
+  "name": "Dev gallery",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Visual reference for cuore-shell common UI components. Summon with: cuore-shell shell summon cuore.dev-gallery '{}' (or run: cuore dev ui-preview).",
+  "kinds": [
+    "panel"
+  ],
+  "entryPoints": {
+    "panel": "GalleryPanel.qml"
+  }
+}

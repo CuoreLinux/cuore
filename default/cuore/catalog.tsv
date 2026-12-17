@@ -1,0 +1,144 @@
+# Cuore's catalog: every extra the chooser offers. Nothing here is installed
+# until it is ticked. Read by `cuore choose`; checked by test/shell.d/catalog-test.sh.
+#
+# Columns, separated by one tab; "-" means empty:
+#   id           stable name, written in ~/.config/cuore/choices
+#   group        browsers | editors | terminals | apps | video | webapps | ai | dev |
+#                terminal-tools | games | hardware
+#   name         what the chooser shows
+#   description  one plain line, no commas (gum splits on them)
+#   maker        who makes it
+#   source       arch (official repositories) | aur (built on this computer) |
+#                cuore (Cuore's repository) | web (a web app) | mise (a tool mise runs)
+#   licence      open | closed
+#   what         arch, aur, cuore: the packages, separated by spaces
+#                web: the address; mise: the mise package, then the command it adds
+#   install      the command that installs it, or - for the source's own way:
+#                cuore-pkg-add / cuore-pkg-aur-add the packages, cuore-webapp-install
+#                with the site's own icon, cuore-mise-install the tool
+#   remove       the command that removes it, or - for the source's own way
+#   check        the command that says it is installed, or - for the source's own way
+#   needs        what it needs that isn't part of it (chromium-browser), or -
+#   keys         its shortcut, as written in default/hypr/bindings/applications.lua, or -
+#   when         a command that must succeed for it to be offered (hardware), or -
+
+chromium	browsers	Chromium	Open-source web browser	The Chromium Project	arch	open	chromium	-	-	-	-	-	-
+firefox	browsers	Firefox	Web browser	Mozilla	arch	open	firefox	cuore-install-browser firefox	cuore-remove-browser firefox	-	-	-	-
+brave	browsers	Brave	Web browser that blocks ads and trackers	Brave Software	aur	open	brave-bin	cuore-install-browser brave	cuore-remove-browser brave	-	-	-	-
+brave-origin	browsers	Brave Origin	Brave without its rewards and crypto features	Brave Software	aur	open	brave-origin-bin	cuore-install-browser brave-origin	cuore-remove-browser brave-origin	-	-	-	-
+zen	browsers	Zen	Web browser based on Firefox	The Zen team	aur	open	zen-browser-bin	cuore-install-browser zen	cuore-remove-browser zen	-	-	-	-
+chrome	browsers	Google Chrome	Web browser	Google	aur	closed	google-chrome	cuore-install-browser chrome	cuore-remove-browser chrome	-	-	-	-
+
+neovim	editors	Neovim	Keyboard-driven text editor in the terminal	The Neovim project	arch	open	neovim	-	-	-	-	-	-
+helix	editors	Helix	Modal text editor in the terminal	The Helix project	arch	open	helix	cuore-install-editor-helix	-	-	-	-	-
+vim	editors	Vim	The classic modal text editor	The Vim project	arch	open	vim	-	-	-	-	-	-
+emacs	editors	Emacs	Extensible text editor	The GNU Project	arch	open	emacs-wayland	cuore-install-editor-emacs	-	-	-	-	-
+zed	editors	Zed	Fast graphical code editor	Zed Industries	arch	open	zed	cuore-install-editor-zed	-	-	-	-	-
+cursor	editors	Cursor	Code editor with AI features	Anysphere	aur	closed	cursor-bin	-	-	-	-	-	-
+sublime	editors	Sublime Text	Graphical text editor	Sublime HQ	aur	closed	sublime-text-4	-	-	-	-	-	-
+
+alacritty	terminals	Alacritty	Fast terminal	The Alacritty project	arch	open	alacritty	cuore-install-terminal alacritty	-	-	-	-	-
+foot	terminals	foot	Small and fast terminal for Wayland	The foot project	arch	open	foot	cuore-install-terminal foot	-	-	-	-	-
+ghostty	terminals	Ghostty	Terminal with many features	The Ghostty project	arch	open	ghostty	cuore-install-terminal ghostty	-	-	-	-	-
+kitty	terminals	Kitty	Terminal drawn with the graphics card	Kovid Goyal	arch	open	kitty	cuore-install-terminal kitty	-	-	-	-	-
+
+files	apps	Files	File manager with previews	The GNOME Project	arch	open	nautilus sushi nautilus-python	-	-	-	-	SUPER + SHIFT + F	-
+evince	apps	Document Viewer	Opens PDF and other documents	The GNOME Project	arch	open	evince	-	-	-	-	-	-
+imv	apps	Image Viewer	Fast and simple image viewer	The imv project	arch	open	imv	-	-	-	-	-	-
+mpv	apps	Media Player	Plays video and music	The mpv project	arch	open	mpv mpv-mpris	-	-	-	-	-	-
+disks	apps	Disks	Formats and checks drives	The GNOME Project	arch	open	gnome-disk-utility	-	-	-	-	-	-
+libreoffice	apps	LibreOffice	Documents and spreadsheets and slides	The Document Foundation	arch	open	libreoffice-fresh	-	-	-	-	-	-
+thunderbird	apps	Thunderbird	Email and calendar	MZLA Technologies	arch	open	thunderbird	-	-	-	-	-	-
+gimp	apps	GIMP	Photo and image editor	The GIMP team	arch	open	gimp	-	-	-	-	-	-
+inkscape	apps	Inkscape	Vector drawing	The Inkscape project	arch	open	inkscape	-	-	-	-	-	-
+krita	apps	Krita	Digital painting	The KDE community	arch	open	krita	-	-	-	-	-	-
+pinta	apps	Pinta	Simple image editor for cropping and resizing	The Pinta project	arch	open	pinta	-	-	-	-	-	-
+xournalpp	apps	Xournal++	Handwritten notes and PDF annotation	The Xournal++ team	arch	open	xournalpp	-	-	-	-	-	-
+vlc	apps	VLC	Plays almost any video or music	VideoLAN	arch	open	vlc	-	-	-	-	-	-
+obs	apps	OBS Studio	Screen recording and live streaming	The OBS Project	arch	open	obs-studio	-	-	-	-	-	-
+moonlight	apps	Moonlight	Streams games from a PC running Sunshine	The Moonlight project	arch	open	moonlight-qt	-	-	-	-	-	-
+signal	apps	Signal	Private messaging	Signal Foundation	arch	open	signal-desktop	-	-	-	-	SUPER + SHIFT + G	-
+bitwarden	apps	Bitwarden	Password manager	Bitwarden	arch	open	bitwarden	-	-	-	-	-	-
+tailscale	apps	Tailscale	Private network between your devices	Tailscale	arch	open	tailscale	cuore-install-service-tailscale	cuore-remove-service-tailscale	-	-	-	-
+localsend	apps	LocalSend	Sends files to nearby devices	The LocalSend project	aur	open	localsend-bin	cuore-pkg-aur-add localsend-bin && cuore-firewall-refresh	cuore-pkg-drop localsend-bin && cuore-firewall-refresh	-	-	-	-
+blip	apps	Blip	Sends files to people and devices anywhere	Blip	aur	closed	blipnet	-	-	-	-	-	-
+obsidian	apps	Obsidian	Notes in Markdown files	Obsidian	arch	closed	obsidian	-	-	-	-	SUPER + SHIFT + O	-
+onepassword	apps	1Password	Password manager	AgileBits	aur	closed	1password	cuore-install-service-1password	cuore-remove-service-1password	-	-	SUPER + SHIFT + SLASH	-
+dropbox	apps	Dropbox	File sync and backup	Dropbox	aur	closed	dropbox	cuore-install-service-dropbox	cuore-remove-service-dropbox	-	-	-	-
+spotify	apps	Spotify	Music streaming	Spotify	aur	closed	spotify	cuore-install-service-spotify	-	-	-	SUPER + SHIFT + M	-
+nordvpn	apps	NordVPN	VPN service	Nord Security	aur	closed	nordvpn-bin	cuore-install-service-nordvpn	-	-	-	-	-
+
+kdenlive	video	Kdenlive	Video editor	The KDE community	arch	open	kdenlive	-	-	-	-	-	-
+cutline	video	Cutline	Cuts and stacks clips with frame-exact export	Antonio Piattelli	cuore	open	cutline	-	-	-	chromium-browser	-	-
+
+claude-web	webapps	Claude	Anthropic's AI assistant	Anthropic	web	closed	https://claude.ai/	-	-	-	chromium-browser	SUPER + SHIFT + A	-
+youtube	webapps	YouTube	Videos	Google	web	closed	https://youtube.com/	-	-	-	chromium-browser	SUPER + SHIFT + Y	-
+google-messages	webapps	Google Messages	Text messages from your Android phone	Google	web	closed	https://messages.google.com/web/conversations	-	-	-	chromium-browser	SUPER + SHIFT + CTRL + G	-
+google-photos	webapps	Google Photos	Photo library	Google	web	closed	https://photos.google.com/	-	-	-	chromium-browser	SUPER + SHIFT + P	-
+google-maps	webapps	Google Maps	Maps and directions	Google	web	closed	https://maps.google.com/	-	-	-	chromium-browser	SUPER + SHIFT + S	-
+google-contacts	webapps	Google Contacts	Contacts	Google	web	closed	https://contacts.google.com/	-	-	-	chromium-browser	-	-
+discord	webapps	Discord	Chat and voice for communities	Discord	web	closed	https://discord.com/channels/@me	-	-	-	chromium-browser	-	-
+zoom	webapps	Zoom	Video meetings	Zoom	web	closed	https://app.zoom.us/wc/home	-	-	-	chromium-browser	-	-
+
+claude	ai	Claude Code	Anthropic's coding agent	Anthropic	mise	closed	claude claude	-	-	-	-	-	-
+gemini	ai	Gemini CLI	Google's coding agent	Google	mise	open	gemini gemini	-	-	-	-	-	-
+opencode	ai	OpenCode	Open-source coding agent	SST	mise	open	opencode opencode	-	-	-	-	-	-
+crush	ai	Crush	Coding agent	Charm	mise	open	crush crush	-	-	-	-	-	-
+cursor-agent	ai	Cursor CLI	Cursor's coding agent	Anysphere	mise	closed	cursor-agent cursor-agent	-	-	-	-	-	-
+pi	ai	Pi	Small coding agent	Mario Zechner	mise	open	pi pi	-	-	-	-	-	-
+omp	ai	Oh My Pi	Extensions for Pi	can1357	mise	open	github:can1357/oh-my-pi omp	-	-	-	-	-	-
+hermes	ai	Hermes CLI	Agent in the terminal	Nous Research	mise	open	hermes hermes	cuore-install-hermes-cli	cuore-remove-ai-hermes	-	-	-	-
+openclaw	ai	OpenClaw	AI gateway for your chat apps	The OpenClaw project	aur	open	openclaw	cuore-install-ai-openclaw	cuore-remove-ai-openclaw	-	-	-	-
+t3-code	ai	T3 Code	Desktop app for local coding agents	Ping Labs	aur	open	t3code-bin	cuore-install-ai-t3-code	cuore-remove-ai-t3-code	-	-	-	-
+perplexity	ai	Perplexity	AI search	Perplexity AI	aur	closed	perplexity	-	cuore-remove-ai-perplexity	-	-	-	-
+ollama	ai	Ollama	Runs AI models on this computer	The Ollama project	arch	open	ollama	-	-	-	-	-	-
+lm-studio	ai	LM Studio	Runs AI models on this computer	Element Labs	aur	closed	lmstudio-bin	-	-	-	-	-	-
+voxtype	ai	Voxtype	Dictation: speak and it types	The Voxtype project	aur	open	voxtype-bin	cuore-voxtype-install	cuore-voxtype-remove	-	-	SUPER + CTRL + X	-
+
+docker	dev	Docker	Runs containers	Docker	arch	open	docker docker-compose docker-buildx	cuore-install-docker	cuore-remove-docker	-	-	-	-
+lazydocker	dev	Lazydocker	Terminal interface for Docker	Jesse Duffield	arch	open	lazydocker	-	-	-	docker	SUPER + SHIFT + D	-
+lazygit	dev	Lazygit	Terminal interface for Git	Jesse Duffield	arch	open	lazygit	-	-	-	-	-	-
+mise	dev	mise	Installs and switches language versions	jdx	arch	open	mise	-	-	-	-	-	-
+github-cli	dev	GitHub CLI	GitHub from the terminal	GitHub	mise	open	gh gh	-	-	-	-	-	-
+ghui	dev	ghui	Terminal interface for GitHub pull requests	Kit Langton	mise	open	npm:@kitlangton/ghui ghui	-	-	-	-	-	-
+hunk	dev	Hunk	Terminal diff viewer	Modem	mise	open	aqua:modem-dev/hunk hunk	-	-	-	-	-	-
+playwright	dev	Playwright	Browser automation for testing and agents	Playwright	mise	open	npm:playwright playwright	-	-	-	-	-	-
+node	dev	Node.js	JavaScript runtime	The OpenJS Foundation	mise	open	node node	cuore-install-dev-env node	cuore-remove-dev-env node	test -d ~/.local/share/mise/installs/node	-	-	-
+bun	dev	Bun	JavaScript runtime and toolkit	Oven	mise	open	bun bun	cuore-install-dev-env bun	cuore-remove-dev-env bun	test -d ~/.local/share/mise/installs/bun	-	-	-
+deno	dev	Deno	JavaScript and TypeScript runtime	Deno Land	mise	open	deno deno	cuore-install-dev-env deno	cuore-remove-dev-env deno	test -d ~/.local/share/mise/installs/deno	-	-	-
+go	dev	Go	Programming language	Google	mise	open	go go	cuore-install-dev-env go	cuore-remove-dev-env go	test -d ~/.local/share/mise/installs/go	-	-	-
+python	dev	Python	Programming language	The Python Software Foundation	mise	open	python python	cuore-install-dev-env python	cuore-remove-dev-env python	test -d ~/.local/share/mise/installs/python	-	-	-
+php	dev	PHP	Programming language	The PHP Group	arch	open	php	cuore-install-dev-env php	cuore-remove-dev-env php	-	-	-	-
+laravel	dev	Laravel	PHP web framework	Laravel	mise	open	laravel laravel	cuore-install-dev-env laravel	cuore-remove-dev-env laravel	test -x ~/.config/composer/vendor/bin/laravel	php	-	-
+symfony	dev	Symfony	PHP web framework	Symfony	aur	open	symfony-cli	cuore-install-dev-env symfony	cuore-remove-dev-env symfony	-	php	-	-
+elixir	dev	Elixir	Programming language	The Elixir team	mise	open	elixir elixir	cuore-install-dev-env elixir	cuore-remove-dev-env elixir	test -d ~/.local/share/mise/installs/elixir	-	-	-
+phoenix	dev	Phoenix	Elixir web framework	The Phoenix team	mise	open	phoenix phx_new	cuore-install-dev-env phoenix	cuore-remove-dev-env phoenix	compgen -G ~/.mix/archives/phx_new*	elixir	-	-
+rust	dev	Rust	Programming language	The Rust Foundation	mise	open	rust rustc	cuore-install-dev-env rust	cuore-remove-dev-env rust	test -d ~/.rustup	-	-	-
+java	dev	Java	Programming language	OpenJDK	mise	open	java java	cuore-install-dev-env java	cuore-remove-dev-env java	test -d ~/.local/share/mise/installs/java	-	-	-
+zig	dev	Zig	Programming language	The Zig Software Foundation	mise	open	zig zig	cuore-install-dev-env zig	cuore-remove-dev-env zig	test -d ~/.local/share/mise/installs/zig	-	-	-
+dotnet	dev	.NET	Programming platform	The .NET Foundation	mise	open	dotnet dotnet	cuore-install-dev-env dotnet	cuore-remove-dev-env dotnet	test -d ~/.local/share/mise/installs/dotnet	-	-	-
+ocaml	dev	OCaml	Programming language	The OCaml community	mise	open	ocaml ocaml	cuore-install-dev-env ocaml	cuore-remove-dev-env ocaml	test -d ~/.opam	-	-	-
+clojure	dev	Clojure	Programming language	The Clojure team	mise	open	clojure clojure	cuore-install-dev-env clojure	cuore-remove-dev-env clojure	test -d ~/.local/share/mise/installs/clojure	-	-	-
+scala	dev	Scala	Programming language	The Scala Center	mise	open	scala scala	cuore-install-dev-env scala	cuore-remove-dev-env scala	test -d ~/.local/share/mise/installs/scala	-	-	-
+
+bat	terminal-tools	bat	Shows files with colours and line numbers	David Peter	arch	open	bat	-	-	-	-	-	-
+btop	terminal-tools	btop	Shows what is using the processor and memory	Jakob P. Liljenberg	arch	open	btop	-	-	-	-	-	-
+eza	terminal-tools	eza	Lists files with colours and icons	The eza project	arch	open	eza	-	-	-	-	-	-
+fd	terminal-tools	fd	Finds files fast	David Peter	arch	open	fd	-	-	-	-	-	-
+zoxide	terminal-tools	zoxide	Jumps to folders you use often	Ajeet D'Souza	arch	open	zoxide	-	-	-	-	-	-
+starship	terminal-tools	Starship	A shell prompt that shows what matters	The Starship project	arch	open	starship	-	-	-	-	-	-
+tldr	terminal-tools	tldr	Short examples for commands	The tldr project	arch	open	tldr	-	-	-	-	-	-
+tmux	terminal-tools	tmux	Splits one terminal into many	The tmux project	arch	open	tmux	-	-	-	-	SUPER + ALT + RETURN	-
+herdr	terminal-tools	Herdr	Terminal workspace for AI coding agents	Herdr	aur	open	herdr-bin	-	-	-	-	SUPER + CTRL + RETURN	-
+dua	terminal-tools	Disk Usage	Shows what fills the disk	Sebastian Thiel	arch	open	dua-cli	-	-	-	-	-	-
+yt-dlp	terminal-tools	yt-dlp	Downloads videos from websites	The yt-dlp project	arch	open	yt-dlp	-	-	-	-	-	-
+jotter	terminal-tools	Jotter	Notes in plain Markdown files with a live preview	Antonio Piattelli	cuore	open	jotter	-	-	-	-	-	-
+
+sprawl	games	Sprawl	Keyboard-first pixel-art city builder	Antonio Piattelli	cuore	open	sprawl	-	-	-	-	-	-
+
+t14s-sleep	hardware	Fast wake from sleep	Removes a ten second stall when the ThinkPad T14s Gen 2a wakes	Cuore	cuore	open	-	cuore-install-hardware-t14s-sleep	cuore-remove-hardware-t14s-sleep	test -f /etc/udev/rules.d/90-cuore-no-d3cold.rules	-	-	cuore-hw-thinkpad-t14s-gen2a
+t14s-speaker-eq	hardware	Speaker EQ	Fuller sound from the ThinkPad T14s Gen 2a speakers	Sebastian Fleer	cuore	open	-	cuore-install-hardware-t14s-speaker-eq	cuore-remove-hardware-t14s-speaker-eq	test -f ~/.config/systemd/user/cuore-speaker-eq.service	-	-	cuore-hw-thinkpad-t14s-gen2a
+keyboard-light	hardware	Keep the keyboard light on	Keeps the keyboard light at the level you set after the screen turns off	Cuore	cuore	open	-	cuore-install-hardware-keyboard-light	cuore-remove-hardware-keyboard-light	test -f ~/.config/systemd/user/cuore-keyboard-light-sync.service	-	-	cuore-hw-keyboard-backlight
+nvidia-legacy	hardware	NVIDIA driver for older cards	The NVIDIA driver for Maxwell and Pascal and Volta cards	NVIDIA	aur	closed	nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils	cuore-install-hardware-nvidia-legacy	cuore-remove-hardware-nvidia-legacy	-	-	-	cuore-hw-nvidia-without-gsp
+framework16-keyboard	hardware	Keyboard lighting control	Controls the Framework Laptop 16 keyboard lighting (qmk_hid)	Framework	aur	open	qmk-hid	cuore-install-hardware-framework16-keyboard	cuore-remove-hardware-framework16-keyboard	-	-	-	cuore-hw-framework16
+tuxedo-backlight	hardware	Keyboard backlight driver	Makes the keyboard backlight work on TUXEDO and Slimbook laptops	TUXEDO Computers	aur	open	tuxedo-drivers-nocompatcheck-dkms	cuore-install-hardware-tuxedo-backlight	cuore-remove-hardware-tuxedo-backlight	-	-	-	cuore-hw-tuxedo

@@ -1,0 +1,191 @@
+#!/bin/bash
+
+source "$(dirname "${BASH_SOURCE[0]}")/base-test.sh"
+
+require_command lua
+
+run_application_bindings() {
+  local home="$1"
+  local prelude="${2:-}"
+
+  HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" CUORE_PATH="$ROOT" CUORE_BINDING_PRELUDE="$prelude" lua <<'LUA'
+package.path = os.getenv("HOME") .. "/.config/?.lua;" .. os.getenv("CUORE_PATH") .. "/?.lua;" .. package.path
+
+local prelude = os.getenv("CUORE_BINDING_PRELUDE") or ""
+if prelude ~= "" then
+  assert(load(prelude))()
+end
+
+hl = {
+  dsp = {
+    exec_cmd = function(command)
+      return { kind = "exec", arg = command }
+    end,
+  },
+  bind = function(keys, dispatcher, opts)
+    opts = opts or {}
+    if opts.description then
+      print(keys .. "\t" .. opts.description)
+    end
+  end,
+}
+
+require("default.hypr.helpers")
+require("default.hypr.bindings.applications")
+LUA
+}
+
+run_cuore_bindings() {
+  local home="$1"
+  local prelude="${2:-}"
+
+  HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" CUORE_PATH="$ROOT" CUORE_BINDING_PRELUDE="$prelude" lua <<'LUA'
+package.path = os.getenv("HOME") .. "/.config/?.lua;" .. os.getenv("CUORE_PATH") .. "/?.lua;" .. package.path
+
+local function proxy()
+  return setmetatable({}, {
+    __index = function(self, key)
+      local value = proxy()
+      rawset(self, key, value)
+      return value
+    end,
+    __call = function()
+      return {}
+    end,
+  })
+end
+
+local prelude = os.getenv("CUORE_BINDING_PRELUDE") or ""
+if prelude ~= "" then
+  assert(load(prelude))()
+end
+
+hl = setmetatable({
+  dsp = proxy(),
+  bind = function(keys, dispatcher, opts)
+    opts = opts or {}
+    if opts.description then
+      print(keys .. "\t" .. opts.description)
+    end
+  end,
+  config = function() end,
+  env = function() end,
+  monitor = function() end,
+  window_rule = function() end,
+  workspace_rule = function() end,
+  layer_rule = function() end,
+  gesture = function() end,
+  animation = function() end,
+  curve = function() end,
+  exec_cmd = function() end,
+  dispatch = function() end,
+  on = function() end,
+  timer = function() end,
+  get_config = function() return nil end,
+  get_active_window = function() return nil end,
+}, {
+  __index = function()
+    return function()
+      return {}
+    end
+  end,
+})
+
+require("default.hypr.cuore")
+LUA
+}
+
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT
+
+fresh_home="$tmpdir/fresh-home"
+mkdir -p "$fresh_home"
+fresh_output=$(run_application_bindings "$fresh_home")
+grep -Fq $'SUPER + RETURN	Terminal' <<<"$fresh_output" || fail "default application bindings include essentials"
+! grep -Fq $'SUPER + SHIFT + A	Claude' <<<"$fresh_output" || fail "default application bindings bind no app that wasn't chosen"
+pass "default application bindings load from package defaults"
+
+grep -F 'hl.dsp.send_key_state({ mods = mods, key = key, state = "down" })' "$ROOT/default/hypr/bindings/clipboard.lua" >/dev/null ||
+  fail "universal clipboard shortcuts send explicit mods to the focused surface"
+pass "universal clipboard shortcuts send explicit mods to the focused surface"
+
+if grep -E 'send_key_state\(\{[^}]*window' "$ROOT/default/hypr/bindings/clipboard.lua" >/dev/null; then
+  fail "universal clipboard shortcuts do not target only normal windows"
+fi
+pass "universal clipboard shortcuts do not exclude layer-shell fields"
+
+if grep -F 'wtype -M' "$ROOT/default/hypr/bindings/clipboard.lua" >/dev/null; then
+  fail "universal clipboard shortcuts avoid the virtual keyboard so held SUPER cannot merge in"
+fi
+pass "universal clipboard shortcuts avoid virtual keyboard modifier merging"
+
+removed_home="$tmpdir/removed-home"
+mkdir -p "$removed_home/.local/state/cuore"
+touch "$removed_home/.local/state/cuore/preinstalls-removed"
+removed_output=$(run_application_bindings "$removed_home")
+grep -Fq $'SUPER + RETURN	Terminal' <<<"$removed_output" || fail "preinstall removal keeps essential bindings"
+if grep -Fq $'SUPER + SHIFT + A	Claude' <<<"$removed_output"; then
+  fail "preinstall removal skips preinstalled web app bindings"
+fi
+pass "preinstall removal flag skips optional application bindings"
+
+variable_home="$tmpdir/variable-home"
+mkdir -p "$variable_home"
+variable_output=$(run_application_bindings "$variable_home" 'cuore_preinstalled_bindings = false')
+grep -Fq $'SUPER + RETURN	Terminal' <<<"$variable_output" || fail "preinstalled binding variable keeps essential bindings"
+if grep -Fq $'SUPER + SHIFT + A	Claude' <<<"$variable_output"; then
+  fail "preinstalled binding variable skips optional application bindings"
+fi
+pass "preinstalled binding variable skips optional application bindings"
+
+no_bindings_home="$tmpdir/no-bindings-home"
+mkdir -p "$no_bindings_home"
+no_bindings_output=$(run_cuore_bindings "$no_bindings_home" 'cuore_default_bindings = false')
+[[ -z $no_bindings_output ]] || fail "default binding variable disables all Cuore bindings" "$no_bindings_output"
+pass "default binding variable disables all Cuore bindings"
+
+voxtype_home="$tmpdir/voxtype-home"
+voxtype_bin="$tmpdir/voxtype-bin"
+mkdir -p "$voxtype_home" "$voxtype_bin"
+touch "$voxtype_bin/voxtype"
+chmod +x "$voxtype_bin/voxtype"
+voxtype_output=$(PATH="$voxtype_bin:$PATH" run_cuore_bindings "$voxtype_home")
+grep -Fq $'SUPER + CTRL + X	Toggle dictation' <<<"$voxtype_output" ||
+  fail "installed Voxtype enables its toggle binding"
+grep -Fq $'F9	Start dictation (push-to-talk)' <<<"$voxtype_output" ||
+  fail "installed Voxtype enables its push-to-talk binding"
+grep -Fq $'F9	Stop dictation (push-to-talk)' <<<"$voxtype_output" ||
+  fail "installed Voxtype enables its release binding"
+pass "installed Voxtype conditionally enables dictation bindings"
+
+voxtype_without_execute_output=$(PATH="$voxtype_bin:$PATH" run_cuore_bindings \
+  "$voxtype_home" 'os.execute = function() return nil, "No child processes", 10 end')
+grep -Fq $'SUPER + CTRL + X	Toggle dictation' <<<"$voxtype_without_execute_output" ||
+  fail "Voxtype detection does not require spawning a subprocess"
+pass "installed Voxtype detection works without os.execute"
+
+missing_bin="$tmpdir/missing-bin"
+mkdir -p "$missing_bin"
+ln -s "$(command -v lua)" "$missing_bin/lua"
+ln -s "$(command -v lspci)" "$missing_bin/lspci"
+ln -s "$(command -v sort)" "$missing_bin/sort"
+missing_voxtype_output=$(PATH="$missing_bin" run_cuore_bindings "$voxtype_home")
+if grep -Fq $'SUPER + CTRL + X	Toggle dictation' <<<"$missing_voxtype_output"; then
+  fail "missing Voxtype skips its bindings"
+fi
+pass "missing Voxtype skips dictation bindings"
+
+# The panel hotkeys claim a row of keys that workspace switching already uses
+# under other modifiers, so the count matters as much as the bindings: a tenth
+# claim on SUPER + CTRL + a number is a collision with one of these.
+panels_home="$tmpdir/panels-home"
+mkdir -p "$panels_home"
+panels_output=$(run_cuore_bindings "$panels_home")
+for panel in 1 2 3 4 5 6 7 8 9; do
+  grep -Fqx "SUPER + CTRL + code:$((panel + 9))"$'\t'"Bar panel $panel" <<<"$panels_output" ||
+    fail "bar panel hotkeys count the right section" "$panel"
+done
+number_claims=$(cut -f1 <<<"$panels_output" | grep -cE '^SUPER \+ CTRL \+ code:1[0-9]$' || true)
+(( number_claims == 9 )) ||
+  fail "only the bar panel hotkeys bind SUPER + CTRL + a number" "$number_claims"
+pass "bar panel hotkeys bind SUPER + CTRL + a number without a collision"

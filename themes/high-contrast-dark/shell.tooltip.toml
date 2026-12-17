@@ -1,0 +1,9 @@
+[tooltip]
+# High contrast (D143): background-alpha changed from default/themed/shell.toml.tpl.
+# Hover tooltips across the bar, panels, and buttons. background-alpha of
+# 0.97 mirrors the legacy hard-coded tooltip opacity.
+background       = "#000000"
+background-alpha = 1.0
+text             = "#ffffff"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0

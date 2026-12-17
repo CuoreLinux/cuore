@@ -1,0 +1,56 @@
+#!/bin/bash
+
+# cuore:summary=Run the Cuore screensaver, playing cuore-heartbeat's effects at random.
+
+screensaver_in_focus() {
+  hyprctl activewindow -j | jq -e '.class == "org.cuore.screensaver"' >/dev/null 2>&1
+}
+
+exit_screensaver() {
+  hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null || hyprctl keyword cursor:invisible false &>/dev/null || true
+  pkill -x cuore-heartbeat 2>/dev/null
+  pkill -f '[o]rg.cuore.screensaver' 2>/dev/null
+  exit 0
+}
+
+# Exit the screensaver on signals and input from keyboard and mouse
+trap exit_screensaver SIGINT SIGTERM SIGHUP SIGQUIT
+
+printf '\033]11;rgb:00/00/00\007'  # Set background color to black
+
+hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null || hyprctl keyword cursor:invisible true &>/dev/null
+
+tty=$(tty 2>/dev/null)
+
+# Terminals allocate the pty at the default 80x24 and only resize it once the
+# compositor has told the window how big it is. The screensaver window is
+# floating and then made fullscreen by a window rule, so that can be two
+# resizes: to the floating size, then to the screen. cuore-heartbeat measures
+# the terminal once, at startup, so starting it before the last resize lands
+# sizes a smaller canvas and paints it into the corner of the fullscreen window.
+# Wait until the size has left 80x24 and then held still for a moment.
+wait_for_terminal_resize() {
+  local deadline=$((SECONDS + 2)) size last="" steady=0
+  while ((SECONDS < deadline)); do
+    size=$(stty size 2>/dev/null)
+    if [[ $size == "24 80" || $size != "$last" ]]; then
+      steady=0
+    elif ((++steady >= 10)); then
+      return 0
+    fi
+    last=$size
+    sleep 0.02
+  done
+}
+
+wait_for_terminal_resize
+
+while true; do
+  cuore-heartbeat &
+
+  while pgrep -t "${tty#/dev/}" -x cuore-heartbeat >/dev/null; do
+    if read -n1 -t 1 || ! screensaver_in_focus; then
+      exit_screensaver
+    fi
+  done
+done

@@ -1,0 +1,88 @@
+#!/bin/bash
+# Writes po/cuore.pot, the template translators start from (D153): every message
+# the chooser and the setup form show, from their _/_f and cuore_t/cuore_tf calls,
+# and every description in the catalog. Existing po/<lang>.po files are merged with
+# it. Needs gettext (xgettext, msgcat, msgmerge).
+#
+#   tools/po-update          rewrite po/cuore.pot and merge po/*.po
+#   tools/po-update --check  exit 1 if po/cuore.pot is out of date
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT"
+
+SOURCES=(bin/cuore-choose install/provisioning/setup-form.sh)
+CATALOG=default/cuore/catalog.tsv
+POT=po/cuore.pot
+
+check=false
+case ${1:-} in
+  --check) check=true ;;
+  "") ;;
+  *)
+    echo "usage: tools/po-update [--check]" >&2
+    exit 2
+    ;;
+esac
+
+for tool in xgettext msgcat msgmerge; do
+  command -v "$tool" >/dev/null || {
+    echo "tools/po-update: $tool is missing (install gettext)" >&2
+    exit 1
+  }
+done
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+xgettext --language=Shell --from-code=UTF-8 --sort-by-file --no-wrap --add-location=file \
+  --keyword=_ --keyword=_f --keyword=cuore_t --keyword=cuore_tf \
+  --package-name=cuore --msgid-bugs-address=https://github.com/CuoreLinux/cuore/issues \
+  --omit-header -o "$tmp/code.pot" "${SOURCES[@]}"
+
+# The catalog's descriptions, as xgettext would write them; one message each,
+# however many extras share it.
+awk -F'\t' '!/^#/ && NF >= 4 && $4 != "" {
+  msg = $4
+  gsub(/\\/, "\\\\", msg); gsub(/"/, "\\\"", msg)
+  if (!(msg in seen)) { seen[msg] = 1; order[++n] = msg }
+}
+END {
+  for (i = 1; i <= n; i++) printf "#: %s\nmsgid \"%s\"\nmsgstr \"\"\n\n", FILENAME, order[i]
+}' "$CATALOG" >"$tmp/catalog.pot"
+
+{
+  cat <<'HEADER'
+# Cuore's messages: the chooser, the setup form and the catalog (DECISIONS.md D153).
+# This file is made by tools/po-update; start a translation with
+#   msginit -i po/cuore.pot -o po/<language>.po
+msgid ""
+msgstr ""
+"Project-Id-Version: cuore\n"
+"Report-Msgid-Bugs-To: https://github.com/CuoreLinux/cuore/issues\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+HEADER
+  msgcat --use-first --no-wrap --sort-by-file --add-location=file "$tmp/code.pot" "$tmp/catalog.pot"
+} >"$tmp/cuore.pot"
+
+if $check; then
+  if ! cmp -s "$tmp/cuore.pot" "$POT"; then
+    echo "$POT is out of date: run tools/po-update" >&2
+    diff -u "$POT" "$tmp/cuore.pot" | head -n 40 >&2 || true
+    exit 1
+  fi
+  exit 0
+fi
+
+mkdir -p po
+cp "$tmp/cuore.pot" "$POT"
+shopt -s nullglob
+for po in po/*.po; do
+  msgmerge --quiet --update --backup=none --no-wrap "$po" "$POT"
+done
+echo "wrote $POT"

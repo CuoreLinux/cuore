@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# cuore:summary=Print the active Cuore package channel
+
+# Every channel uses Arch's official mirrors (D61), so the channel is read from
+# the [cuore] repository alone.
+repo="https://github.com/CuoreLinux/cuore-pkgs/releases/download"
+
+pacman_conf="${CUORE_PACMAN_CONF:-/etc/pacman.conf}"
+
+if grep -q "^Server = $repo/stable-" "$pacman_conf"; then
+  echo stable
+elif grep -q "^Server = $repo/rc-" "$pacman_conf"; then
+  echo rc
+elif grep -q "^Server = $repo/edge-" "$pacman_conf"; then
+  echo edge
+else
+  echo unknown
+fi

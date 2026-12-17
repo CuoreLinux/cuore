@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Overwrite the user tmux config with the Cuore default and reload tmux.
+
+cuore-refresh-config tmux/tmux.conf
+cuore-restart-tmux

@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# cuore:summary=Keep the saved keyboard backlight level in step with the level chosen by hand.
+# cuore:hidden=true
+
+# The wake step after the screensaver, lock or sleep runs
+# `cuore-brightness-keyboard restore`. The level it goes back to is the one kept
+# here: the last level chosen with the keyboard's own key. brightness_hw_changed
+# only moves for that key, never for software or for the firmware putting the
+# light out for sleep, so neither the lock's blank nor a closed lid is taken for
+# a choice. cuore-brightness-keyboard reads this file by the same name (D193).
+
+# This runs as a service that starts before the desktop session has handed its
+# environment to the user manager, so CUORE_PATH is not there yet. The indicator
+# needs it to reach the shell, and stays silent without it.
+export CUORE_PATH="${CUORE_PATH:-/usr/share/cuore}"
+
+led=$(command ls -d "${CUORE_LEDS:-/sys/class/leds}"/*kbd_backlight* 2>/dev/null | head -1)
+[[ -n $led ]] || exit 0
+saved="${XDG_RUNTIME_DIR:-/tmp}/cuore-keyboard-light-level"
+
+# Nothing saved yet this boot: start from the current level.
+[[ -f $saved ]] || cat "$led/brightness" >"$saved"
+
+max=$(cat "$led/max_brightness" 2>/dev/null)
+
+# Wait for the key, or at most a second. The kernel announces a change of
+# brightness_hw_changed and inotify hears it, so the indicator below comes at
+# once; where it doesn't, this is the plain wait it used to be.
+wait_for_key() {
+  if [[ -z ${CUORE_KEYBOARD_LIGHT_INTERVAL:-} ]] && cuore-cmd-present inotifywait; then
+    inotifywait -qq -t 1 -e modify "$led/brightness_hw_changed" 2>/dev/null
+    # 0 is a change and 2 the second running out; anything else is a fault.
+    (($? == 1)) || return 0
+  fi
+  sleep "${CUORE_KEYBOARD_LIGHT_INTERVAL:-1}"
+}
+
+last=$(cat "$led/brightness_hw_changed" 2>/dev/null)
+while wait_for_key; do
+  now=$(cat "$led/brightness_hw_changed" 2>/dev/null)
+  if [[ $now != "$last" ]]; then
+    printf '%s\n' "$now" >"$saved"
+    last=$now
+    # The firmware changed the light itself and sent no key, so no binding ran
+    # and nothing has shown the new level yet. A level set through
+    # cuore-brightness-keyboard doesn't move this counter: it shows its own.
+    if [[ $now =~ ^[0-9]+$ && $max =~ ^[1-9][0-9]*$ ]]; then
+      cuore-osd -i keyboard -p "$((now * 100 / max))" >/dev/null 2>&1 || true
+    fi
+  fi
+done

@@ -1,0 +1,83 @@
+#!/bin/bash
+# Renders every logo image from branding/*.svg (D68). Needs ImageMagick.
+#
+#   tools/brand-assets          rewrite the images in place
+#   tools/brand-assets --check  exit 1 if any image differs from what this would render
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT"
+
+out_dir=$ROOT
+if [[ ${1:-} == "--check" ]]; then
+  out_dir=$(mktemp -d)
+  trap 'rm -rf "$out_dir"' EXIT
+elif [[ $# -gt 0 ]]; then
+  echo "usage: tools/brand-assets [--check]" >&2
+  exit 2
+fi
+
+render() { # svg-text width height out
+  mkdir -p "$(dirname -- "$out_dir/$4")"
+  printf '%s\n' "$1" | magick -background none -density 600 svg:- -resize "${2}x${3}" \
+    -gravity center -extent "${2}x${3}" -strip -define png:exclude-chunks=date,time "$out_dir/$4"
+}
+
+color_of() { # key colors.toml
+  sed -nE "s/^$1[[:space:]]*=[[:space:]]*\"(#[0-9a-fA-F]{6})\".*/\1/p" "$2" | head -n 1
+}
+
+# The unlock screen: the logo centred, the password field 40px below it with the lock
+# inside it, as default/plymouth/cuore.script lays them out.
+unlock_preview() { # background logo.png out
+  mkdir -p "$(dirname -- "$out_dir/$3")"
+  magick -size 1920x1080 "xc:$1" \
+    "$2" -gravity center -geometry +0-60 -composite \
+    \( default/plymouth/entry.png \) -gravity center -geometry +0+94 -composite \
+    \( default/plymouth/lock.png -resize x24 \) -gravity center -geometry -160+94 -composite \
+    -strip -define png:exclude-chunks=date,time "$out_dir/$3"
+}
+
+heart=$(cat branding/heart.svg)
+logo=$(cat branding/logo.svg)
+
+mkdir -p "$out_dir"
+cp branding/logo.svg "$out_dir/logo.svg"
+render "$heart" 300 300 icon.png
+render "$(cat default/chromium/extensions/yt-dlp/download-video.svg)" 128 128 default/chromium/extensions/yt-dlp/icon.png
+render "$heart" 800 378 default/plymouth/logos/heart.png
+render "$logo" 800 188 default/plymouth/logo.png
+render "$logo" 800 188 default/sddm/cuore/logo.png
+unlock_preview "#1a1b26" "$out_dir/default/plymouth/logo.png" default/plymouth/preview-unlock.png
+
+for colors in themes/*/colors.toml; do
+  theme=$(dirname -- "$colors")
+  accent=$(color_of accent "$colors")
+  background=$(color_of background "$colors")
+  tinted=$(printf '%s' "$logo" | sed -E "s/stroke=\"#[0-9a-fA-F]{6}\"/stroke=\"$accent\"/g")
+  render "$tinted" 800 188 "$theme/unlock.png"
+  unlock_preview "$background" "$out_dir/$theme/unlock.png" "$theme/preview-unlock.png"
+
+  # The theme switcher's preview: the theme's first wallpaper, until real
+  # screenshots of Cuore replace it.
+  first=$(find "$theme/backgrounds" -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp' \) | sort | head -n 1)
+  if [[ -z $first ]]; then
+    echo "error: $theme has no background to preview" >&2
+    exit 1
+  fi
+  magick "${first}[0]" -resize 960x540^ -gravity center -extent 960x540 -strip \
+    -define png:exclude-chunks=date,time "$out_dir/$theme/preview.png"
+done
+
+if [[ $out_dir != "$ROOT" ]]; then
+  status=0
+  while IFS= read -r -d '' file; do
+    rel=${file#"$out_dir"/}
+    if ! cmp -s "$file" "$ROOT/$rel"; then
+      echo "out of date: $rel (run tools/brand-assets)" >&2
+      status=1
+    fi
+  done < <(find "$out_dir" -type f -print0)
+  exit "$status"
+fi

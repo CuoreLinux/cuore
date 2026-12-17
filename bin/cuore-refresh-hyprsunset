@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Overwrite the user config for hyprsunset with the Cuore default and restart the service.
+
+cuore-refresh-config hypr/hyprsunset.conf
+cuore-restart-hyprsunset

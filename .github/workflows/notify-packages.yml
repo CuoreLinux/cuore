@@ -1,0 +1,34 @@
+name: Notify packages
+
+# Every push to distro rebuilds the edge channel (cuore D160): this sends
+# cuore-pkgs a cuore-distro event, and its Release workflow builds and
+# publishes edge. The token is a fine-grained one with "Contents: read and
+# write" on CuoreLinux/cuore-pkgs only, stored here as CUORE_PKGS_DISPATCH;
+# without it the step says so and does nothing.
+
+on:
+  push:
+    branches: [distro]
+
+permissions: {}
+
+# gh acts on this repository only, never on a remote named in the checkout
+# (an upstream remote would otherwise become gh's default).
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Ask cuore-pkgs to rebuild edge
+        env:
+          GH_TOKEN: ${{ secrets.CUORE_PKGS_DISPATCH }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::warning::CUORE_PKGS_DISPATCH isn't set, so edge isn't rebuilt (docs/maintenance.md)"
+            exit 0
+          fi
+          gh api repos/CuoreLinux/cuore-pkgs/dispatches -f event_type=cuore-distro -f "client_payload[commit]=$COMMIT"

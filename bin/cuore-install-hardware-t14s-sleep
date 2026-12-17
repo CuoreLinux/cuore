@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# cuore:summary=ThinkPad T14s Gen 2a: wake from sleep without the 10-second stall.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+if ! cuore-hw-thinkpad-t14s-gen2a; then
+  echo "This fix is only for the ThinkPad T14s Gen 2a." >&2
+  exit 1
+fi
+
+sudo install -Dm644 "$CUORE_PATH/default/hardware/thinkpad-t14s-gen2a/90-cuore-no-d3cold.rules" \
+  /etc/udev/rules.d/90-cuore-no-d3cold.rules
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=pci --action=change
+echo "Sleep fix installed. Waking from sleep no longer stalls."

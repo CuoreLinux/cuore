@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Overwrite the user herdr config with the Cuore default and reload herdr.
+
+cuore-refresh-config herdr/config.toml
+cuore-restart-herdr

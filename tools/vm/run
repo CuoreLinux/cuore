@@ -1,0 +1,165 @@
+#!/bin/bash
+# Boots the VM that tools/vm/install made, and drives it from the host through
+# QEMU's monitor, without a window; `window` opens one to use it yourself.
+#
+#   tools/vm/run start            boot it in the background (2D virtio GPU, so QEMU can capture it)
+#   tools/vm/run window           boot it in a window, to use it yourself (closes when the VM stops)
+#   tools/vm/run unlock           type the disk password at the boot prompt
+#   tools/vm/run keys KEY...      press keys, in QEMU's names (meta_l-k, ret, a, ...)
+#   tools/vm/run hold KEY...      press keys down and keep them down (meta_l, shift, ...)
+#   tools/vm/run let-go KEY...    let held keys go again
+#   tools/vm/run point X Y        put the pointer at X,Y on the 1920x1080 screen
+#   tools/vm/run type TEXT        type text
+#   tools/vm/run shot NAME        save a screenshot to test/vm/work/shots/NAME.png
+#   tools/vm/run console CMD      run a shell command over the serial console (logged in)
+#   tools/vm/run stop             power it off
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+WORK=$ROOT/test/vm/work
+MONITOR=$WORK/monitor.sock
+QMP=$WORK/qmp.sock
+OVMF_CODE=/usr/share/edk2/x64/OVMF_CODE.4m.fd
+
+monitor() { printf '%s\n' "$*" | socat - "UNIX-CONNECT:$MONITOR" >/dev/null; }
+
+# The monitor's sendkey presses and lets go in one go, so holding Super across
+# several Tabs goes through QMP, which sends each key down or up on its own.
+qmp_keys() {
+  local down=$1 key events=""
+  shift
+  for key in "$@"; do
+    events+="${events:+,}{\"type\":\"key\",\"data\":{\"down\":$down,\"key\":{\"type\":\"qcode\",\"data\":\"$key\"}}}"
+  done
+  qmp_events "$events"
+}
+
+qmp_events() {
+  {
+    printf '%s\n' '{"execute":"qmp_capabilities"}'
+    printf '{"execute":"input-send-event","arguments":{"events":[%s]}}\n' "$1"
+    sleep 0.3
+  } | socat - "UNIX-CONNECT:$QMP" >/dev/null
+}
+
+# The USB tablet takes absolute positions from 0 to 32767 on each axis.
+qmp_point() {
+  local x=$(($1 * 32767 / 1919)) y=$(($2 * 32767 / 1079))
+  qmp_events "{\"type\":\"abs\",\"data\":{\"axis\":\"x\",\"value\":$x}},{\"type\":\"abs\",\"data\":{\"axis\":\"y\",\"value\":$y}}"
+}
+
+# QEMU's sendkey names for the characters type and unlock need.
+key_for() {
+  case $1 in
+    [a-z0-9]) echo "$1" ;;
+    [A-Z]) echo "shift-${1,,}" ;;
+    -) echo minus ;;
+    ' ') echo spc ;;
+    .) echo dot ;;
+    /) echo slash ;;
+    _) echo shift-minus ;;
+    "'") echo apostrophe ;;
+    '"') echo shift-apostrophe ;;
+    '|') echo shift-backslash ;;
+    \\) echo backslash ;;
+    '=') echo equal ;;
+    '+') echo shift-equal ;;
+    '>') echo shift-dot ;;
+    '<') echo shift-comma ;;
+    ',') echo comma ;;
+    ';') echo semicolon ;;
+    ':') echo shift-semicolon ;;
+    '*') echo shift-8 ;;
+    '(') echo shift-9 ;;
+    ')') echo shift-0 ;;
+    '$') echo shift-4 ;;
+    '~') echo shift-grave_accent ;;
+    '&') echo shift-7 ;;
+    '[') echo bracket_left ;;
+    ']') echo bracket_right ;;
+    *) echo "unsupported character: $1" >&2; return 1 ;;
+  esac
+}
+
+type_text() {
+  local text=$1 i
+  for ((i = 0; i < ${#text}; i++)); do
+    monitor "sendkey $(key_for "${text:i:1}")"
+    sleep 0.05
+  done
+}
+
+case ${1:-} in
+  start | window)
+    [[ -f $WORK/disk.qcow2 ]] || { echo "no VM yet; run tools/vm/install" >&2; exit 1; }
+    rm -f "$MONITOR" "$QMP"
+    # A serial port makes the kernel add a serial console, and Plymouth then shows
+    # text instead of the splash; CUORE_VM_SERIAL=0 boots without one.
+    serial=(-chardev "socket,id=serial0,path=$WORK/serial.sock,server=on,wait=off,logfile=$WORK/run-serial.log" -serial chardev:serial0)
+    [[ ${CUORE_VM_SERIAL:-1} == 0 ]] && serial=(-serial none)
+    # In a window: full screen with the picture fitted to it, so a scaled
+    # desktop can't push it off the screen (Ctrl + Alt + F leaves full screen,
+    # Ctrl + Alt + G releases the mouse); no serial port, so the boot splash
+    # shows; QEMU stays in the foreground.
+    display=(-display none -daemonize)
+    if [[ $1 == window ]]; then
+      display=(-display gtk,full-screen=on,zoom-to-fit=on)
+      serial=(-serial none)
+    fi
+    qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G \
+      -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+      -drive if=pflash,format=raw,file="$WORK/OVMF_VARS.fd" \
+      -drive file="$WORK/disk.qcow2",if=virtio,format=qcow2 \
+      -device virtio-vga,xres=1920,yres=1080 "${display[@]}" \
+      -nic user,model=virtio-net-pci -audio none -device qemu-xhci -device usb-tablet \
+      "${serial[@]}" \
+      -monitor unix:"$MONITOR",server,nowait -qmp unix:"$QMP",server,nowait \
+      -pidfile "$WORK/qemu.pid"
+    [[ $1 == window ]] || echo "VM started (pid $(cat "$WORK/qemu.pid"))"
+    ;;
+  unlock)
+    # shellcheck disable=SC1091
+    source "$WORK/serve/vm.env"
+    type_text "$VM_LUKS_PASSWORD"
+    monitor "sendkey ret"
+    ;;
+  keys)
+    shift
+    for key in "$@"; do monitor "sendkey $key"; sleep 0.2; done
+    ;;
+  type)
+    type_text "$2"
+    ;;
+  hold)
+    shift
+    qmp_keys true "$@"
+    ;;
+  let-go)
+    shift
+    qmp_keys false "$@"
+    ;;
+  point)
+    qmp_point "$2" "$3"
+    ;;
+  shot)
+    mkdir -p "$WORK/shots"
+    monitor "screendump $WORK/shots/$2.ppm"
+    sleep 1
+    magick "$WORK/shots/$2.ppm" "$WORK/shots/$2.png" && rm -f "$WORK/shots/$2.ppm"
+    echo "$WORK/shots/$2.png"
+    ;;
+  console)
+    # Sends a line to the serial console and prints what comes back for a few
+    # seconds; log in first with: tools/vm/run console alex, then the password.
+    shift
+    { printf '%s\r' "$*"; sleep "${CUORE_VM_WAIT:-3}"; } | socat - "UNIX-CONNECT:$WORK/serial.sock" | tr -d '\r'
+    ;;
+  stop)
+    monitor "system_powerdown" || true
+    ;;
+  *)
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+    ;;
+esac

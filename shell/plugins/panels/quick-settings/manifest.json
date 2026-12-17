@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.quick-settings",
+  "name": "Quick Settings",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Everyday switches in one panel",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Quick Settings",
+    "description": "Night light, notifications, touchpad and other everyday switches",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

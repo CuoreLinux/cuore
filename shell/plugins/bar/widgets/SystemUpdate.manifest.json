@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.system-update",
+  "name": "Cuore update",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Indicates available Cuore updates",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "SystemUpdate.qml"
+  },
+  "barWidget": {
+    "displayName": "Cuore update",
+    "description": "Indicates available Cuore updates",
+    "category": "System",
+    "allowMultiple": false
+  }
+}

@@ -1,0 +1,7 @@
+: "${CUORE_PATH:=/usr/share/cuore}"
+source "$CUORE_PATH/default/bash/envs"
+source "$CUORE_PATH/default/bash/shell"
+source "$CUORE_PATH/default/bash/aliases"
+source "$CUORE_PATH/default/bash/functions"
+source "$CUORE_PATH/default/bash/init"
+[[ $- == *i* ]] && bind -f "$CUORE_PATH/default/bash/inputrc"

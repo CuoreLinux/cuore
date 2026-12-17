@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# cuore:summary=Choose the region whose formats (dates, numbers, paper) the system uses
+# cuore:group=menu
+# cuore:name=region
+# cuore:requires-sudo=true
+
+# Setup > Language and Region (D114): the same list the installer shows,
+# starting on the region in use. Only the formats change; the language stays.
+
+set -euo pipefail
+
+source "${CUORE_PATH:-/usr/share/cuore}/install/provisioning/setup-form.sh"
+
+current=$(cuore-region-set --show)
+cuore_prompt_formats "$current" || exit 130
+
+if [[ $formats == "$current" ]]; then
+  echo "The formats already follow $formats_label."
+  exit 0
+fi
+
+echo "Setting the formats to $formats_label changes /etc/locale.conf, so it needs your password (sudo)."
+sudo cuore-region-set "$formats"

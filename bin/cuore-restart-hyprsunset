@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# cuore:summary=Restart the hyprsunset service (used for blue light filtering/night light).
+
+cuore-restart-app hyprsunset

@@ -1,0 +1,11 @@
+[notifications]
+# High contrast (D143): border-width changed from default/themed/shell.toml.tpl.
+background       = "#000000"
+background-alpha = 1.0
+text             = "#ffffff"
+# Conventionally matches the Hyprland active-window border. Border accepts
+# either a solid color or the full active-border gradient.
+border           = "hyprland.active-border"
+border-alpha     = 1.0
+border-width     = 2
+countdown        = "#ffd700"

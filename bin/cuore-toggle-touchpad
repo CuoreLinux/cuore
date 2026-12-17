@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# cuore:summary=Enable, disable, or toggle the touchpad
+# cuore:args=[on|off|toggle]
+
+exec cuore-toggle-input-device touchpad "${1:-toggle}"

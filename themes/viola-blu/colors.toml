@@ -1,0 +1,33 @@
+# Viola Blu — from RiccardoPP/dotfiles (Hyprland-Desktop-Viola-Blu):
+# blue foot terminal, IR Black palette, violet desktop with the Linux logo.
+mode = "dark"
+
+accent = "#96cbfe"
+selection = "#5f5fff"
+muted = "#7c7c7c"
+
+background = "#00007f"
+dark_background = "#00006a"
+darker_background = "#000055"
+lighter_background = "#1a1a99"
+
+foreground = "#ffffff"
+dark_foreground = "#7c7c7c"
+light_foreground = "#eeeeee"
+bright_foreground = "#ffffff"
+
+red = "#ff6c60"
+yellow = "#ffffb6"
+orange = "#ffa560"
+green = "#a8ff60"
+cyan = "#c6c5fe"
+blue = "#96cbfe"
+magenta = "#ff73fd"
+brown = "#b5835a"
+
+bright_red = "#ffb6b0"
+bright_yellow = "#ffffcc"
+bright_green = "#ceffac"
+bright_cyan = "#dfdffe"
+bright_blue = "#b5dcff"
+bright_magenta = "#ff9cfe"

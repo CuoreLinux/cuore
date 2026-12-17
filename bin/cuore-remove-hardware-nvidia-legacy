@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# cuore:summary=Remove the NVIDIA driver for older cards.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+sudo rm -f /etc/modprobe.d/nvidia.conf /etc/mkinitcpio.conf.d/nvidia.conf
+cuore-pkg-drop lib32-nvidia-580xx-utils nvidia-580xx-utils nvidia-580xx-dkms
+
+if cuore-cmd-present limine-update; then
+  sudo limine-update
+fi
+echo "NVIDIA driver removed. After a restart the open-source driver takes over."

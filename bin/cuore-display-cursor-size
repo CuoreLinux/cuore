@@ -1,0 +1,77 @@
+#!/bin/bash
+
+# cuore:summary=Set the pointer (cursor) size
+# cuore:args=[size|reset]
+# cuore:examples=cuore display cursor size | cuore display cursor size 32 | cuore display cursor size reset
+
+# One knob for the pointer size (D146). The choice is kept in
+# ~/.config/cuore/cursor-size, which Hyprland reads at login (default/hypr/envs.lua);
+# a change also applies at once to Hyprland (hyprctl setcursor) and GTK apps
+# (cursor-size). Accepts an integer from 16 to 96 (px); the display panel offers 24,
+# 32 and 48.
+
+set -euo pipefail
+
+MIN=16
+MAX=96
+DEFAULT=24
+
+size_file="$HOME/.config/cuore/cursor-size"
+
+usage() {
+  echo "Usage: cuore-display-cursor-size [size|reset]"
+  echo "  (no args)   print the current pointer size"
+  echo "  <size>      set the pointer size in px ($MIN–$MAX)"
+  echo "  reset       return to the default ($DEFAULT)"
+}
+
+current() {
+  local size=""
+  [[ -f $size_file ]] && read -r size <"$size_file" 2>/dev/null
+  if [[ $size =~ ^[0-9]+$ ]] && ((size >= MIN && size <= MAX)); then
+    echo "$size"
+  else
+    echo "$DEFAULT"
+  fi
+}
+
+cursor_theme() {
+  local theme
+  theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)
+  theme=${theme//\'/}
+  echo "${XCURSOR_THEME:-${theme:-Adwaita}}"
+}
+
+# Apply to the running session; nothing to do outside one.
+apply() {
+  local size="$1"
+  gsettings set org.gnome.desktop.interface cursor-size "$size" 2>/dev/null || true
+  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    hyprctl setcursor "$(cursor_theme)" "$size" >/dev/null 2>&1 || true
+  fi
+}
+
+case "${1:-}" in
+-h | --help)
+  usage
+  ;;
+"")
+  echo "Pointer size: $(current) px"
+  ;;
+reset)
+  rm -f "$size_file"
+  apply "$DEFAULT"
+  echo "Pointer size: $DEFAULT px"
+  ;;
+*)
+  if [[ ! $1 =~ ^[0-9]+$ ]] || (($1 < MIN || $1 > MAX)); then
+    echo "Error: the size must be a whole number from $MIN to $MAX" >&2
+    usage >&2
+    exit 2
+  fi
+  mkdir -p "$(dirname "$size_file")"
+  printf '%s\n' "$1" >"$size_file"
+  apply "$1"
+  echo "Pointer size: $1 px"
+  ;;
+esac

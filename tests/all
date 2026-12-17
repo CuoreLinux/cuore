@@ -1,0 +1,122 @@
+#!/bin/bash
+# Runs our tests. With --upstream it also runs upstream's suite (test/all),
+# which only ever runs inside the test container (make test), never on a
+# developer's machine (CLAUDE.md).
+
+set -uo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$ROOT" || exit 1
+
+# The rebrand check and several tests read what git tracks; outside a checkout
+# they would see nothing and pass without checking anything.
+git rev-parse --git-dir >/dev/null 2>&1 || {
+  echo "tests/all needs a git checkout" >&2
+  exit 1
+}
+
+ours=(
+  tests/rebrand-test.sh
+  tests/upstream-pick-test.sh
+  tests/shellcheck-all-test.sh
+  tests/install-test.sh
+  tests/i18n-test.sh
+  tests/workflows-test.sh
+  tests/release-files-test.sh
+  tests/upstream-review-test.sh
+  test/shell.d/version-channel-test.sh
+  test/shell.d/update-env-test.sh
+  test/shell.d/first-run-update-notice-test.sh
+  test/shell.d/display-toggle-test.sh
+  test/shell.d/save-log-test.sh
+  test/shell.d/signing-key-test.sh
+  test/shell.d/shipped-themes-test.sh
+  test/shell.d/theme-switch-first-background-test.sh
+  test/shell.d/window-close-ask-test.sh
+  test/shell.d/monitor-arrange-test.sh
+  test/shell.d/monitor-setup-test.sh
+  test/shell.d/private-terms-test.sh
+  test/shell.d/monitor-save-order-test.sh
+  test/shell.d/sddm-build-migration-test.sh
+  test/shell.d/monitor-first-scale-test.sh
+  test/shell.d/monitor-scaling-own-rule-test.sh
+  test/shell.d/pointer-settings-test.sh
+  test/shell.d/panel-pointer-cursor-test.sh
+  test/shell.d/notification-sound-test.sh
+  test/shell.d/function-row-keys-test.sh
+  test/shell.d/package-names-test.sh
+  test/shell.d/screensaver-first-size-test.sh
+  test/shell.d/reminder-on-time-test.sh
+  test/shell.d/keyboard-light-indicator-test.sh
+  test/shell.d/theme-make-test.sh
+  test/shell.d/removed-theme-migration-test.sh
+  test/shell.d/session-shell-sync-test.sh
+  test/shell.d/touchpad-scroll-default-test.sh
+  test/shell.d/pkg-add-stale-list-test.sh
+  test/shell.d/branding-test.sh
+  test/shell.d/base-packages-test.sh
+  test/shell.d/firewall-choices-test.sh
+  test/shell.d/theme-browser-choice-test.sh
+  test/shell.d/hardware-options-test.sh
+  test/shell.d/network-choices-test.sh
+  test/shell.d/first-login-test.sh
+  test/shell.d/screensaver-heartbeat-test.sh
+  test/shell.d/neovim-colors-test.sh
+  test/shell.d/aur-packages-test.sh
+  test/shell.d/editor-default-test.sh
+  test/shell.d/catalog-test.sh
+  test/shell.d/choose-test.sh
+  test/shell.d/app-bindings-test.sh
+  test/shell.d/overview-test.sh
+  test/shell.d/region-test.sh
+  test/shell.d/terminal-choice-test.sh
+  test/shell.d/no-owner-handover-test.sh
+  test/shell.d/screenshot-editor-test.sh
+  test/shell.d/community-files-test.sh
+  test/shell.d/high-contrast-test.sh
+  test/shell.d/cursor-size-test.sh
+  test/shell.d/install-look-test.sh
+  test/shell.d/qt612-palette-test.sh
+  test/shell.d/snapshot-notice-test.sh
+  test/shell.d/upstream-2026-11-test.sh
+  test/shell.d/extras-assumed-test.sh
+)
+
+failed=()
+for test in "${ours[@]}"; do
+  printf '==> %s\n' "$test"
+  bash "$test" || failed+=("$test")
+done
+
+printf '==> tools/rebrand --check\n'
+tools/rebrand --check || failed+=("tools/rebrand --check")
+
+if [[ ${1:-} == "--upstream" ]]; then
+  # Upstream's suite, file by file, judged against the files that also fail on
+  # unmodified upstream in this container (tests/upstream-known-failures.txt, D70).
+  mapfile -t known < <(grep -v '^#' tests/upstream-known-failures.txt | grep -v '^$')
+  is_known() { printf '%s\n' "${known[@]}" | grep -qxF "$1"; }
+  upstream_tests=(test/cli)
+  for test in test/shell.d/*-test.sh; do
+    [[ $test == test/shell.d/base-test.sh ]] || upstream_tests+=("$test")
+  done
+  for test in "${upstream_tests[@]}"; do
+    if bash "$test" >/tmp/cuore-upstream-test.log 2>&1; then
+      is_known "$test" && printf 'note: %s passes now; remove it from tests/upstream-known-failures.txt\n' "$test"
+    elif is_known "$test"; then
+      printf 'known: %s (fails on unmodified upstream too)\n' "$test"
+    else
+      printf '==> %s\n' "$test"
+      grep -v '^ok' /tmp/cuore-upstream-test.log | tail -n 20
+      failed+=("$test")
+    fi
+  done
+  printf '==> upstream suite: %d files, %d known failures\n' "${#upstream_tests[@]}" "${#known[@]}"
+fi
+
+if ((${#failed[@]} > 0)); then
+  printf '\nFailed:\n' >&2
+  printf '  %s\n' "${failed[@]}" >&2
+  exit 1
+fi
+echo "All tests passed."

@@ -1,0 +1,775 @@
+# Cuore's messages: the chooser, the setup form and the catalog (DECISIONS.md D153).
+# This file is made by tools/po-update; start a translation with
+#   msginit -i po/cuore.pot -o po/<language>.po
+msgid ""
+msgstr ""
+"Project-Id-Version: cuore\n"
+"Report-Msgid-Bugs-To: https://github.com/CuoreLinux/cuore/issues\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "%s gets Cuore's agent skills in %s."
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "%s isn't offered on this computer"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "%s needs %s, which isn't chosen"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "%s needs a Chromium-based browser (Chromium, Brave or Google Chrome), and none is chosen"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "%s: x ticks, enter keeps, esc drops changes"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "--fresh only goes with --pick-only"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "AI tools"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "AUR, built on this computer"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Apply these changes?"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Apps"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Browsers"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Choose your extras: nothing is installed or removed until you confirm"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Cuore updates the system first, with a snapshot: its package lists are missing or more than a day old."
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Default browser: %s"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Default editor: %s"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Developer tools"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Done."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Editors"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Games"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Hardware fixes"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Install (%s):"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Install these with Cuore?"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Installing %s"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Installing and removing packages uses sudo: it asks for your password."
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Left %s alone: it isn't the launcher Cuore made."
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Mail links open in %s, unless another app already handles them."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Needs:"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "No extras chosen."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Nothing to change."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Nothing was changed."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Quit without changes"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Remove (%s):"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "Removing %s"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Review"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Review changes"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Saved your choices."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Skip: install no extras"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Terminal tools"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Terminals"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "The update didn't finish, so nothing was installed or removed. Run Update > System, then try again."
+msgstr ""
+
+#: bin/cuore-choose
+msgid "These are installed during installation, after your account is set up."
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "These didn't finish (see above): %s"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Updating the system first"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Video"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Web apps"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Which browser should open links by default?"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "Which editor should open files by default?"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "can't read %s"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "can't read the catalog: %s"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "closed source"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "gum is missing; use cuore choose --choose=... instead"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "run cuore choose as yourself, not as root: it asks for sudo when it needs it"
+msgstr ""
+
+#: bin/cuore-choose
+#, sh-printf-format
+msgid "unknown extra: %s (see cuore choose --list)"
+msgstr ""
+
+#: bin/cuore-choose
+msgid "web app"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "A shell prompt that shows what matters"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "AI gateway for your chat apps"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "AI search"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Agent in the terminal"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Anthropic's AI assistant"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Anthropic's coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Brave without its rewards and crypto features"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Browser automation for testing and agents"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Chat and voice for communities"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Code editor with AI features"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Contacts"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Controls the Framework Laptop 16 keyboard lighting (qmk_hid)"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Cursor's coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Cuts and stacks clips with frame-exact export"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Desktop app for local coding agents"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Dictation: speak and it types"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Digital painting"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Documents and spreadsheets and slides"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Downloads videos from websites"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Elixir web framework"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Email and calendar"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Extensible text editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Extensions for Pi"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Fast and simple image viewer"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Fast graphical code editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Fast terminal"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "File manager with previews"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "File sync and backup"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Finds files fast"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Formats and checks drives"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Fuller sound from the ThinkPad T14s Gen 2a speakers"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "GitHub from the terminal"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Google's coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Graphical text editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Handwritten notes and PDF annotation"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Installs and switches language versions"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "JavaScript and TypeScript runtime"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "JavaScript runtime"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "JavaScript runtime and toolkit"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Jumps to folders you use often"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Keeps the keyboard light at the level you set after the screen turns off"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Keyboard-driven text editor in the terminal"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Keyboard-first pixel-art city builder"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Lists files with colours and icons"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Makes the keyboard backlight work on TUXEDO and Slimbook laptops"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Maps and directions"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Modal text editor in the terminal"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Music streaming"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Notes in Markdown files"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Notes in plain Markdown files with a live preview"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Open-source coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Open-source web browser"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Opens PDF and other documents"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "PHP web framework"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Password manager"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Photo and image editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Photo library"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Plays almost any video or music"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Plays video and music"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Private messaging"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Private network between your devices"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Programming language"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Programming platform"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Removes a ten second stall when the ThinkPad T14s Gen 2a wakes"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Runs AI models on this computer"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Runs containers"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Screen recording and live streaming"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Sends files to nearby devices"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Sends files to people and devices anywhere"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Short examples for commands"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Shows files with colours and line numbers"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Shows what fills the disk"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Shows what is using the processor and memory"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Simple image editor for cropping and resizing"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Small and fast terminal for Wayland"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Small coding agent"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Splits one terminal into many"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Streams games from a PC running Sunshine"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal diff viewer"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal drawn with the graphics card"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal interface for Docker"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal interface for Git"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal interface for GitHub pull requests"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal with many features"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Terminal workspace for AI coding agents"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Text messages from your Android phone"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "The NVIDIA driver for Maxwell and Pascal and Volta cards"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "The classic modal text editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "VPN service"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Vector drawing"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Video editor"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Video meetings"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Videos"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Web browser"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Web browser based on Firefox"
+msgstr ""
+
+#: default/cuore/catalog.tsv
+msgid "Web browser that blocks ads and trackers"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "-d"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Alphanumeric without spaces (like alex)"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+#, sh-printf-format
+msgid "At least %s characters. Used for user + root, and disk encryption when enabled"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Computer name> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Confirm> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Default"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Email address> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Formats for dates, numbers and paper"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Full name> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Large"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Larger"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Largest"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+#, sh-printf-format
+msgid "Letters, digits, and dashes (or return for '%s')"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Must match the password you just typed"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Password> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Passwords didn't match!"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Pointer size"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Select keyboard layout"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Terminal"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Text size"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "That username already exists on this machine"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "The computer name must be 1-63 letters, digits, or dashes, and cannot start or end with a dash"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Theme"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Time zone"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Type to search regions..."
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Type to search themes..."
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Used for git authentication (hit return to skip)"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Username is reserved for system"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Username must be alphanumeric with no spaces"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Username> "
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "Your password can't be blank!"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+#, sh-printf-format
+msgid "Your password needs at least %s characters."
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "dark"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "light"
+msgstr ""
+
+#: install/provisioning/setup-form.sh
+msgid "name"
+msgstr ""

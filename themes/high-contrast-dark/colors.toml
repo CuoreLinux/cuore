@@ -1,0 +1,33 @@
+# High contrast, dark (D143). Every text color is at least 7:1 against the
+# background (WCAG AAA); test/shell.d/high-contrast-test.sh checks it.
+mode = "dark"
+
+accent = "#ffd700"
+selection = "#3a3a3a"
+muted = "#a6a6a6"
+
+background = "#000000"
+dark_background = "#000000"
+darker_background = "#000000"
+lighter_background = "#1a1a1a"
+
+foreground = "#ffffff"
+dark_foreground = "#c8c8c8"
+light_foreground = "#ffffff"
+bright_foreground = "#ffffff"
+
+red = "#ff8080"
+yellow = "#ffd700"
+orange = "#ffa94d"
+green = "#3ddc84"
+cyan = "#00e5ff"
+blue = "#6cb6ff"
+magenta = "#ff8cff"
+brown = "#e0a060"
+
+bright_red = "#ff9a9a"
+bright_yellow = "#ffe866"
+bright_green = "#7ee8ab"
+bright_cyan = "#70efff"
+bright_blue = "#a0d0ff"
+bright_magenta = "#ffb3ff"

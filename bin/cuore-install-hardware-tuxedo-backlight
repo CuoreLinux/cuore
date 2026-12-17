@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# cuore:summary=TUXEDO and Slimbook laptops: keyboard backlight driver, built from the AUR.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+if ! cuore-hw-tuxedo; then
+  echo "This driver is only for TUXEDO laptops and those on the same chassis (Slimbook)." >&2
+  exit 1
+fi
+
+cuore-pkg-aur-add tuxedo-drivers-nocompatcheck-dkms
+
+# The legacy clevo_xsm_wmi module grabs the Clevo WMI interface first when it
+# loads, and the keyboard backlight then never initializes; keep it out.
+sudo mkdir -p /etc/modprobe.d
+echo "blacklist clevo_xsm_wmi" | sudo tee /etc/modprobe.d/blacklist-clevo-xsm-wmi.conf >/dev/null
+echo "Keyboard backlight driver installed. Restart to use it."

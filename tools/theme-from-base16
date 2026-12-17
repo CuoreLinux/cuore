@@ -1,0 +1,63 @@
+#!/bin/bash
+# Prints a theme colors.toml from a base16 palette file (variant and
+# base00..base0F).
+#
+#   tools/theme-from-base16 palette.toml > themes/<name>/colors.toml
+#
+# base16 has no darker backgrounds or bright colors, so those are mixed:
+# dark_background and darker_background are the background mixed 25% and 45%
+# toward black, and each bright color is its color mixed 25% toward white
+# (toward black for light themes, so they stay readable).
+
+set -euo pipefail
+
+if [[ $# -ne 1 || ! -f $1 ]]; then
+  echo "usage: tools/theme-from-base16 <palette.toml>" >&2
+  exit 2
+fi
+
+awk '
+  function hex2dec(h,   i, n, c) {
+    n = 0; h = tolower(h)
+    for (i = 1; i <= length(h); i++) { c = index("0123456789abcdef", substr(h, i, 1)) - 1; n = n * 16 + c }
+    return n
+  }
+  function mix(color, target, t,   r, g, b, tr, tg, tb) {
+    r = hex2dec(substr(color, 2, 2)); g = hex2dec(substr(color, 4, 2)); b = hex2dec(substr(color, 6, 2))
+    tr = (target == "white") ? 255 : 0; tg = tr; tb = tr
+    return sprintf("#%02x%02x%02x", int(r + (tr - r) * t + 0.5), int(g + (tg - g) * t + 0.5), int(b + (tb - b) * t + 0.5))
+  }
+  /^variant[[:space:]]*=/ { gsub(/[" ]/, "", $0); split($0, kv, "="); variant = kv[2] }
+  /^name[[:space:]]*=/ { name = $0; sub(/^name[[:space:]]*=[[:space:]]*"/, "", name); sub(/"[[:space:]]*$/, "", name) }
+  /^accent[[:space:]]*=/ {
+    accent = $0; sub(/^[^"]*"/, "", accent); sub(/".*$/, "", accent)
+    if (accent !~ /^#[0-9a-fA-F]{6}$/) { print "bad accent: " accent > "/dev/stderr"; exit 1 }
+    accent = tolower(accent)
+  }
+  /^base0[0-9A-F][[:space:]]*=/ {
+    key = $1; value = $0; sub(/^[^"]*"/, "", value); sub(/".*$/, "", value)
+    if (value !~ /^#[0-9a-fA-F]{6}$/) { print "bad color for " key ": " value > "/dev/stderr"; exit 1 }
+    c[key] = tolower(value)
+  }
+  END {
+    for (i = 0; i < 16; i++) {
+      k = sprintf("base0%X", i)
+      if (!(k in c)) { print "missing " k > "/dev/stderr"; exit 1 }
+    }
+    if (variant != "dark" && variant != "light") { print "variant must be dark or light" > "/dev/stderr"; exit 1 }
+    bright = (variant == "light") ? "black" : "white"
+
+    printf "# %s, converted from its base16 palette by tools/theme-from-base16.\n", name
+    printf "mode = \"%s\"\n\n", variant
+    printf "accent = \"%s\"\nselection = \"%s\"\nmuted = \"%s\"\n\n", (accent != "" ? accent : c["base0D"]), c["base02"], c["base03"]
+    printf "background = \"%s\"\ndark_background = \"%s\"\ndarker_background = \"%s\"\nlighter_background = \"%s\"\n\n", \
+      c["base00"], mix(c["base00"], "black", 0.25), mix(c["base00"], "black", 0.45), c["base01"]
+    printf "foreground = \"%s\"\ndark_foreground = \"%s\"\nlight_foreground = \"%s\"\nbright_foreground = \"%s\"\n\n", \
+      c["base05"], c["base04"], c["base06"], c["base07"]
+    printf "red = \"%s\"\nyellow = \"%s\"\norange = \"%s\"\ngreen = \"%s\"\ncyan = \"%s\"\nblue = \"%s\"\nmagenta = \"%s\"\nbrown = \"%s\"\n\n", \
+      c["base08"], c["base0A"], c["base09"], c["base0B"], c["base0C"], c["base0D"], c["base0E"], c["base0F"]
+    printf "bright_red = \"%s\"\nbright_yellow = \"%s\"\nbright_green = \"%s\"\nbright_cyan = \"%s\"\nbright_blue = \"%s\"\nbright_magenta = \"%s\"\n", \
+      mix(c["base08"], bright, 0.25), mix(c["base0A"], bright, 0.25), mix(c["base0B"], bright, 0.25), \
+      mix(c["base0C"], bright, 0.25), mix(c["base0D"], bright, 0.25), mix(c["base0E"], bright, 0.25)
+  }
+' "$1"

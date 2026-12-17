@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# cuore:summary=Overwrite all the user Hyprland Lua configs in ~/.config/hypr with the Cuore defaults.
+
+cuore-refresh-config hypr/.luarc.json
+cuore-refresh-config hypr/autostart.lua
+cuore-refresh-config hypr/bindings.lua
+cuore-refresh-config hypr/input.lua
+cuore-refresh-config hypr/looknfeel.lua
+cuore-refresh-config hypr/hyprland.lua
+cuore-refresh-config hypr/monitors.lua
+
+mkdir -p ~/.local/state/cuore/toggles/hypr
+cp "$CUORE_PATH/default/hypr/toggles/flags.lua" ~/.local/state/cuore/toggles/hypr/

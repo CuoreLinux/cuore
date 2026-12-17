@@ -1,0 +1,6 @@
+#!/bin/bash
+# cuore:summary=Launch the clipboard manager
+# cuore:group=menu
+# cuore:examples=cuore menu clipboard
+
+cuore-shell shell toggle cuore.clipboard

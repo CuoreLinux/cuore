@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# cuore:summary=Succeed when the system is installed on an encrypted disk
+
+# The root filesystem's device, without the btrfs subvolume findmnt appends.
+source=$(findmnt -no SOURCE / 2>/dev/null)
+source=${source%%\[*}
+[[ -n $source ]] || exit 1
+
+# Encrypted when a dm-crypt layer sits anywhere under it.
+lsblk -nso TYPE "$source" 2>/dev/null | grep -qx crypt

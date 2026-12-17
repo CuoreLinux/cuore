@@ -1,0 +1,77 @@
+#!/bin/bash
+
+# cuore:summary=Check whether Cuore updates are available.
+
+set -euo pipefail
+
+# --auto is the bar's periodic check. Cuore makes no update checks the user hasn't
+# asked for (PRINCIPLES 4, D82): it only goes ahead once they've switched on
+# Setup > Update Checks. A manual check always runs.
+if [[ ${1:-} == "--auto" ]] && ! cuore-toggle-enabled update-check; then
+  echo "Automatic update checks are off"
+  exit 1
+fi
+
+updates=()
+
+if [[ $CUORE_PATH != "/usr/share/cuore" ]]; then
+  upstream=$(git -C "$CUORE_PATH" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)
+  if [[ -n $upstream ]]; then
+    GIT_TERMINAL_PROMPT=0 timeout 10 git -C "$CUORE_PATH" fetch --quiet 2>/dev/null || true
+
+    behind=$(git -C "$CUORE_PATH" rev-list --count "HEAD..$upstream" 2>/dev/null || echo 0)
+    if (( behind > 0 )); then
+      commit_label=commits
+      (( behind == 1 )) && commit_label=commit
+      updates+=("cuore-dev-checkout $behind new $commit_label on $upstream")
+    fi
+  fi
+fi
+
+# One package name on every channel.
+package=""
+if pacman -Qq cuore >/dev/null 2>&1; then
+  package=cuore
+fi
+
+# One look at the repositories serves both questions below.
+pending=$(checkupdates --nocolor 2>/dev/null || true)
+
+if [[ -n $package ]]; then
+  update=$(awk -v package="$package" '$1 == package { print; exit }' <<<"$pending")
+fi
+
+if [[ -n ${update:-} ]]; then
+  updates+=("$update")
+fi
+
+# Arch's packages change every day and Cuore does not release every day, so a
+# system can fall behind with no new Cuore to say so. After a week without a
+# full update, installing a package can fail: the local package list names
+# files the mirrors no longer carry. Said only then, so the indicator is
+# not lit every day.
+stale_days=${CUORE_UPDATE_STALE_DAYS:-7}
+others=$(awk 'NF && $1 !~ /^cuore(-settings)?(-dev)?$/ { n++ } END { print n + 0 }' <<<"$pending")
+if (( others > 0 )); then
+  log=${CUORE_PACMAN_LOG:-/var/log/pacman.log}
+  # The last full update; on a system never updated, the day it was installed.
+  last=$(grep -F 'starting full system upgrade' "$log" 2>/dev/null | tail -n 1 | sed -n 's/^\[\([^]]*\)\].*/\1/p' || true)
+  [[ -n $last ]] || last=$(sed -n '1s/^\[\([^]]*\)\].*/\1/p' "$log" 2>/dev/null || true)
+  last_seconds=$(date -d "$last" +%s 2>/dev/null || true)
+  if [[ -n $last && -n $last_seconds ]]; then
+    days=$(( ($(date +%s) - last_seconds) / 86400 ))
+    if (( days >= stale_days )); then
+      label=packages
+      (( others == 1 )) && label=package
+      updates+=("system $others $label to update, last updated $days days ago")
+    fi
+  fi
+fi
+
+if (( ${#updates[@]} > 0 )); then
+  printf '%s\n' "${updates[@]}"
+  exit 0
+else
+  echo "Cuore is up to date"
+  exit 1
+fi

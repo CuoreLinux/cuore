@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# cuore:summary=Toggle the sound notifications make
+
+state=$(cuore-shell notifications toggleSound 2>/dev/null || echo "")
+case $state in
+on) cuore-notification-send -g 󰂚 "Notification sound on" ;;
+off) cuore-notification-send -g 󰂛 "Notification sound off" ;;
+esac

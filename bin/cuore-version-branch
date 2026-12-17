@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# cuore:summary=Print the active Cuore dev-link git branch
+# cuore:hidden=true
+
+cuore_path=${CUORE_PATH:-/usr/share/cuore}
+cuore_path=${cuore_path%/}
+
+[[ $cuore_path != "/usr/share/cuore" ]] || exit 1
+
+branch=$(git -C "$cuore_path" branch --show-current 2>/dev/null || true)
+if [[ -z $branch ]]; then
+  hash=$(git -C "$cuore_path" rev-parse --short HEAD 2>/dev/null || true)
+  [[ -n $hash ]] || exit 1
+  branch="detached@$hash"
+fi
+
+echo "$branch"

@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Remove the TUXEDO and Slimbook keyboard backlight driver.
+# cuore:requires-sudo=true
+
+set -euo pipefail
+
+sudo rm -f /etc/modprobe.d/blacklist-clevo-xsm-wmi.conf
+cuore-pkg-drop tuxedo-drivers-nocompatcheck-dkms
+echo "Keyboard backlight driver removed. It stops applying after the next restart."

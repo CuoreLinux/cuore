@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# cuore:summary=Ensure default application launchers are installed.
+
+# Cuore's launchers, each only while its app is installed (D100): a launcher
+# names its program with TryExec. A copy is removed when the app isn't there,
+# but only while it is still exactly Cuore's, so a user's edited one stays.
+mkdir -p ~/.local/share/applications
+for desktop in "$CUORE_PATH"/applications/*.desktop; do
+  copy=~/.local/share/applications/${desktop##*/}
+  command=$(sed -n 's/^TryExec=//p' "$desktop" | head -1)
+  if [[ -z $command ]] || cuore-cmd-present "$command"; then
+    cp "$desktop" "$copy"
+  elif cmp -s "$desktop" "$copy"; then
+    rm -f "$copy"
+  fi
+done
+
+if cuore-cmd-present alacritty; then
+  cp "$CUORE_PATH/default/alacritty/Alacritty.desktop" ~/.local/share/applications/
+fi
+
+# AI tool stubs (install/user/mise.sh) are made only for tools the user chooses (D75).
+
+update-desktop-database ~/.local/share/applications

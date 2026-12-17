@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# cuore:summary=Wake displays and restore brightness after idle
+# cuore:group=system
+# cuore:name=wake
+# cuore:examples=cuore system wake
+
+cuore-brightness-display on
+cuore-brightness-keyboard restore
+cuore-hyprland-monitor-clamshell >/dev/null 2>&1 || true

@@ -1,0 +1,36 @@
+#!/bin/bash
+
+# cuore:summary=Set the default editor used by cuore-launch-editor
+# cuore:args=[cursor|zed|sublime_text|helix|vim|emacs|nvim]
+# cuore:examples=cuore default editor | cuore default editor zed | cuore default editor helix
+
+editor_file="$HOME/.local/state/cuore/defaults/editor"
+
+if (($# == 0)); then
+  if [[ -f $editor_file ]]; then
+    read -r editor <"$editor_file"
+  fi
+
+  # Silent when unset: Cuore picks no editor for you (D89).
+  [[ -n ${editor:-} ]] && echo "$editor"
+  exit 0
+fi
+
+case "$1" in
+cursor) editor="cursor"; name="Cursor"; glyph= ;;
+zed | zeditor) editor="zeditor"; name="Zed"; glyph= ;;
+sublime_text) editor="sublime_text"; name="Sublime Text"; glyph= ;;
+helix) editor="helix"; name="Helix"; glyph= ;;
+vim) editor="vim"; name="Vim"; glyph= ;;
+emacs) editor="emacs"; name="Emacs"; glyph= ;;
+nvim) editor="nvim"; name="Neovim"; glyph= ;;
+*)
+  echo "Usage: cuore-default-editor <cursor|zed|sublime_text|helix|vim|emacs|nvim>"
+  exit 1
+  ;;
+esac
+
+mkdir -p "$(dirname "$editor_file")"
+printf '%s\n' "$editor" >"$editor_file"
+
+cuore-notification-send -g $glyph "$name is now the default editor"

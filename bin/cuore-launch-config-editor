@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# cuore:summary=Open a config file in the user's editor and surface a toast
+# cuore:args=<path>
+# cuore:examples=cuore launch config-editor ~/.config/hypr/hyprland.lua
+
+path="${1-}"
+
+if [[ -z $path ]]; then
+  echo "Usage: cuore-launch-config-editor <path>" >&2
+  exit 1
+fi
+
+cuore-notification-send -u low "Editing config file" "$path"
+exec cuore-launch-editor "$path"

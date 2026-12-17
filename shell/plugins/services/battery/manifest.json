@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cuore.battery",
+  "name": "Battery",
+  "version": "1.0.0",
+  "author": "Cuore",
+  "description": "Low battery warning service",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
