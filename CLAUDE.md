@@ -36,12 +36,11 @@ and `cuore-iso` (the installer image).
   host. Installing build tools on the host is its owner's call: ask.
 - **Never guess upstream's behaviour.** Check it in upstream's source at the version in
   `UPSTREAM`, and say which version.
-- Nothing users can see names the project Cuore was forked from: not the system, the
-  ISO, the packages, README, or the website. NOTICE keeps upstream's copyright and
-  permission notices, as the MIT licence requires. Only developer files (`UPSTREAM`,
-  `DECISIONS.md`, `docs/upstream.md`, `tools/rebrand`, `tools/upstream-pick`) name
-  upstream, and none of them is packaged. Renames go through `tools/rebrand`, never by
-  hand.
+- Cuore says where it comes from: README.md, PRINCIPLES.md and the website name the
+  project it was forked from (D217). The installed system does not: nothing that is
+  packaged names upstream, and nothing contacts upstream's servers. NOTICE keeps
+  upstream's copyright and permission notices, as the MIT licence requires. Renames go
+  through `tools/rebrand`, never by hand.
 - Upstream fixes come in through `tools/upstream-pick`, one commit each, naming the
   upstream commit (docs/upstream.md).
 - No dependency on upstream's infrastructure. Packages come from the official Arch

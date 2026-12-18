@@ -21,7 +21,7 @@ description of what it is and who makes it.
 
 ## 3. Stay close to upstream
 
-Cuore is based on an existing desktop (MIT; see NOTICE) and keeps its look and behaviour. We change only
+Cuore is based on Omarchy (MIT; see NOTICE) and keeps its look and behaviour. We change only
 what the principles need, and we bring upstream's fixes in through a documented
 routine, so hardware support doesn't fall behind.
 

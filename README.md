@@ -15,6 +15,16 @@ tools and AI tools, all unticked. Only what you tick is downloaded. Change your 
 
 > Cuore is in early development and not ready for use yet. See [ROADMAP.md](ROADMAP.md).
 
+## Where it comes from
+
+Cuore started as a fork of [Omarchy](https://omarchy.org/) 4.0.4 (MIT). It keeps what made
+that good: a styled Hyprland desktop that installs easily and works at once. It changes one
+thing at the root: nothing is chosen for you. Every app is your pick.
+
+Cuore is independent. No company is behind it, it has no accounts and no services, and an
+installed system contacts nothing of upstream's. Upstream's copyright notices are in
+[NOTICE](NOTICE).
+
 ## Principles
 
 - You choose every piece. Nothing is installed for anyone else's benefit.

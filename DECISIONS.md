@@ -869,3 +869,7 @@ The screen scale and arrange commands save the remembered setup before they writ
 ## D216. The repositories are prepared for publication (2026-12-17)
 
 Before publication the repositories were cleared of private working notes: this file became a shortened record that keeps every number, and comments and documents no longer describe one person's computer or point at earlier issue numbers. The release key keeps its fingerprint and carries the project's address as its only identity. The key retired in D192 was never trusted by a published system, so the keyring package no longer ships it; `cuore-revoked` and `revoked.gpg` stay, empty, for the day a key has to be revoked. `tools/private-terms`, run by `make security`, fails when a tracked file holds a term from a list kept outside the repository.
+
+## D217. Cuore says where it comes from (2026-12-18)
+
+README.md, PRINCIPLES.md and the website name Omarchy as the project Cuore was forked from, and say what Cuore changes: every app is the user's choice, and the project is independent. This replaces the earlier rule that nothing a user can see names upstream (D68): a fork that does not say so looks as if it were hiding it. The installed system is unchanged: nothing that is packaged names upstream, and nothing contacts upstream's servers.
